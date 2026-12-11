@@ -1,12 +1,13 @@
 /**
  * Capa de Estado y Utilidades Compartidas — Tu Cajita Facturadora SaaS
  * Conecta la Landing Page (solicitudes de plan) con el Panel Admin SaaS
- * y ofrece integración REST opcional con Supabase.
+ * aplicando buenas prácticas de seguridad (sin credenciales hardcodeadas).
  */
 (function (global) {
   'use strict';
 
-  const STORAGE_KEY = 'cajita_saas_portal_v1';
+  const STORAGE_KEY = 'cajita_saas_portal_v2';
+  const LEGACY_STORAGE_KEY = 'cajita_saas_portal_v1';
   const THEME_KEY = 'cajita_saas_theme';
   const COOKIE_KEY = 'cajita_saas_cookie_consent_v1';
   const APP_URL = 'https://tu-cajita-facturadora.vercel.app';
@@ -20,8 +21,6 @@
   function createSeedState() {
     const now = Date.now();
     const day = 24 * 60 * 60 * 1000;
-    const secret = global.CajitaLicense ? global.CajitaLicense.DEFAULT_LICENSE_SECRET : 'CAJITA-POS-2026-LIC-KEY-9F4A7C2E';
-    const gen = (d) => (global.CajitaLicense ? global.CajitaLicense.generateSerial(d, secret) : `CAJITA-${d}D-261211-DEMO01-AABBCCDDEEFF`);
 
     return {
       settings: {
@@ -29,11 +28,11 @@
         appUrl: APP_URL,
         whatsapp: '573001234567',
         supportEmail: 'soporte@tucajitafacturadora.com',
-        licenseSecret: secret,
-        adminEmail: 'admin@tucajitafacturadora.com',
-        adminPassword: 'AdminCajita2026!',
+        licenseSecret: '',
+        adminEmail: '',
+        adminSalt: '',
+        adminPasswordHash: '',
         supabaseUrl: '',
-        supabaseServiceKey: '',
       },
       clients: [
         {
@@ -46,11 +45,11 @@
           planId: 'trimestral',
           days: 90,
           pricePaid: 99900,
-          serial: gen(90),
+          serial: 'CAJITA-90D-261119-DEMO01-000000000001',
           status: 'active',
           createdAt: new Date(now - 22 * day).toISOString(),
           expiresAt: new Date(now + 68 * day).toISOString(),
-          notes: 'Pago vía Nequi verificado',
+          notes: 'Pago vía Nequi verificado (ejemplo)',
         },
         {
           id: 'cli-02',
@@ -62,11 +61,11 @@
           planId: 'mensual',
           days: 30,
           pricePaid: 39900,
-          serial: gen(30),
+          serial: 'CAJITA-30D-261115-DEMO02-000000000002',
           status: 'active',
           createdAt: new Date(now - 26 * day).toISOString(),
           expiresAt: new Date(now + 4 * day).toISOString(),
-          notes: 'Próxima a renovar',
+          notes: 'Próxima a renovar (ejemplo)',
         },
         {
           id: 'cli-03',
@@ -78,11 +77,11 @@
           planId: 'anual',
           days: 365,
           pricePaid: 349000,
-          serial: gen(365),
+          serial: 'CAJITA-365D-261027-DEMO03-000000000003',
           status: 'active',
           createdAt: new Date(now - 45 * day).toISOString(),
           expiresAt: new Date(now + 320 * day).toISOString(),
-          notes: 'Plan anual con capacitación inicial',
+          notes: 'Plan anual con capacitación inicial (ejemplo)',
         },
         {
           id: 'cli-04',
@@ -94,11 +93,11 @@
           planId: 'mensual',
           days: 30,
           pricePaid: 39900,
-          serial: gen(30),
+          serial: 'CAJITA-30D-261106-DEMO04-000000000004',
           status: 'active',
           createdAt: new Date(now - 35 * day).toISOString(),
           expiresAt: new Date(now - 5 * day).toISOString(),
-          notes: 'Licencia vencida, recordatorio enviado',
+          notes: 'Licencia vencida, recordatorio enviado (ejemplo)',
         },
       ],
       requests: [
@@ -119,14 +118,27 @@
     };
   }
 
+  function sanitizeStoredState(parsed) {
+    // Limpiar cualquier clave sensible heredada de versiones anteriores
+    if (parsed && parsed.settings) {
+      delete parsed.settings.adminPassword;
+      delete parsed.settings.supabaseServiceKey;
+    }
+    return parsed;
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
+        const parsed = sanitizeStoredState(JSON.parse(raw));
         if (parsed && parsed.settings && Array.isArray(parsed.clients)) {
           return parsed;
         }
+      }
+      // Limpiar estado legado inseguro si existía
+      if (localStorage.getItem(LEGACY_STORAGE_KEY)) {
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
       }
     } catch (e) {
       console.warn('Error leyendo estado SaaS:', e);
@@ -138,10 +150,42 @@
 
   function saveState(state) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const clone = JSON.parse(JSON.stringify(state));
+      sanitizeStoredState(clone);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(clone));
     } catch (e) {
       console.warn('Error guardando estado SaaS:', e);
     }
+  }
+
+  function createSafeBackup(state) {
+    const clone = JSON.parse(JSON.stringify(state));
+    if (clone.settings) {
+      delete clone.settings.adminPassword;
+      delete clone.settings.adminPasswordHash;
+      delete clone.settings.adminSalt;
+      delete clone.settings.licenseSecret;
+      delete clone.settings.supabaseServiceKey;
+    }
+    return clone;
+  }
+
+  function isSafeHttpsUrl(rawUrl) {
+    try {
+      const u = new URL(String(rawUrl || '').trim());
+      return u.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+
+  function sanitizeCsvCell(value) {
+    let str = String(value == null ? '' : value);
+    // Prevenir CSV Formula Injection (Excel / LibreOffice DDE)
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = "'" + str;
+    }
+    return `"${str.replace(/"/g, '""')}"`;
   }
 
   function formatCOP(amount) {
@@ -177,7 +221,7 @@
   }
 
   function buildWhatsAppMessage(client, appUrl) {
-    const url = appUrl || APP_URL;
+    const url = isSafeHttpsUrl(appUrl) ? appUrl : APP_URL;
     return [
       `🛒 *¡Hola ${client.ownerName || 'emprendedor'}!*`,
       `Tu licencia de *Tu Cajita Facturadora* para *${client.businessName}* está lista.`,
@@ -196,7 +240,7 @@
 
   function initTheme() {
     const saved = localStorage.getItem(THEME_KEY);
-    const theme = saved || 'light';
+    const theme = saved === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', theme);
     updateThemeButtons(theme);
   }
@@ -252,6 +296,9 @@
     loadState,
     saveState,
     createSeedState,
+    createSafeBackup,
+    isSafeHttpsUrl,
+    sanitizeCsvCell,
     formatCOP,
     formatDate,
     getClientStatus,

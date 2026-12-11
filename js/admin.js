@@ -1,5 +1,7 @@
 /**
  * Lógica del Panel Admin SaaS — Tu Cajita Facturadora
+ * Seguridad: hash iterado con sal, bloqueo por intentos fallidos,
+ * sanitización XSS/CSV, validación HTTPS y clave Supabase solo en sesión.
  */
 (function () {
   'use strict';
@@ -9,6 +11,12 @@
   if (!SaaS || !Lic) return;
 
   const SESSION_KEY = 'cajita_saas_admin_auth';
+  const SB_SESSION_KEY = 'cajita_saas_sb_key_session';
+  const MAX_LOGIN_ATTEMPTS = 5;
+  const LOCKOUT_MS = 60 * 1000;
+
+  let failedAttempts = 0;
+  let lockoutUntil = 0;
   let state = SaaS.loadState();
 
   SaaS.initTheme();
@@ -16,11 +24,45 @@
     btn.addEventListener('click', () => SaaS.toggleTheme());
   });
 
-  // ================= AUTENTICACIÓN =================
+  // ================= AUTENTICACIÓN SEGURA =================
   const loginScreen = document.getElementById('adminLoginScreen');
   const adminShell = document.getElementById('adminShell');
   const loginForm = document.getElementById('adminLoginForm');
   const loginError = document.getElementById('loginError');
+  const loginTitle = document.getElementById('loginTitle');
+  const loginSubtitle = document.getElementById('loginSubtitle');
+  const loginConfirmGroup = document.getElementById('loginConfirmGroup');
+  const loginConfirmPass = document.getElementById('loginConfirmPass');
+  const loginSubmitBtn = document.getElementById('loginSubmitBtn');
+  const loginSetupNotice = document.getElementById('loginSetupNotice');
+
+  function isSetupMode() {
+    return !state.settings.adminPasswordHash || !state.settings.adminEmail;
+  }
+
+  function updateLoginUI() {
+    const setup = isSetupMode();
+    if (loginTitle) {
+      loginTitle.textContent = setup ? 'Configurar Cuenta Admin' : 'Iniciar sesión como Admin';
+    }
+    if (loginSubtitle) {
+      loginSubtitle.textContent = setup
+        ? 'Primera vez en este navegador: crea tus credenciales locales de administrador (mínimo 8 caracteres).'
+        : 'Gestiona clientes, solicitudes, seriales HMAC-SHA256 y sincronización en Supabase.';
+    }
+    if (loginConfirmGroup) {
+      loginConfirmGroup.style.display = setup ? 'flex' : 'none';
+    }
+    if (loginConfirmPass) {
+      loginConfirmPass.required = setup;
+    }
+    if (loginSubmitBtn) {
+      loginSubmitBtn.textContent = setup ? '🛡️ Crear acceso y entrar' : '🔐 Entrar al Panel Admin';
+    }
+    if (loginSetupNotice) {
+      loginSetupNotice.style.display = setup ? 'block' : 'none';
+    }
+  }
 
   function showApp() {
     loginScreen.style.display = 'none';
@@ -31,34 +73,85 @@
   function showLogin() {
     adminShell.style.display = 'none';
     loginScreen.style.display = 'flex';
+    updateLoginUI();
   }
 
-  if (sessionStorage.getItem(SESSION_KEY) === '1') {
+  updateLoginUI();
+  if (sessionStorage.getItem(SESSION_KEY) === '1' && !isSetupMode()) {
     showApp();
   }
 
   loginForm.addEventListener('submit', (e) => {
     e.preventDefault();
     state = SaaS.loadState();
+
+    const now = Date.now();
+    if (lockoutUntil > now) {
+      const secs = Math.ceil((lockoutUntil - now) / 1000);
+      loginError.textContent = `Demasiados intentos fallidos. Espera ${secs}s para volver a intentar.`;
+      loginError.style.display = 'block';
+      return;
+    }
+
     const email = document.getElementById('loginEmail').value.trim().toLowerCase();
     const pass = document.getElementById('loginPassword').value;
 
-    if (
-      email === (state.settings.adminEmail || '').toLowerCase() &&
-      pass === state.settings.adminPassword
-    ) {
+    if (isSetupMode()) {
+      const confirmPass = loginConfirmPass ? loginConfirmPass.value : '';
+      if (pass.length < 8) {
+        loginError.textContent = 'La contraseña debe tener al menos 8 caracteres.';
+        loginError.style.display = 'block';
+        return;
+      }
+      if (pass !== confirmPass) {
+        loginError.textContent = 'Las contraseñas no coinciden.';
+        loginError.style.display = 'block';
+        return;
+      }
+      const salt = Lic.secureRandomHex(16);
+      state.settings.adminEmail = email;
+      state.settings.adminSalt = salt;
+      state.settings.adminPasswordHash = Lic.hashPassword(pass, salt);
+      SaaS.saveState(state);
+
+      document.getElementById('loginPassword').value = '';
+      if (loginConfirmPass) loginConfirmPass.value = '';
+      sessionStorage.setItem(SESSION_KEY, '1');
+      loginError.style.display = 'none';
+      showApp();
+      SaaS.showToast('Cuenta de administrador configurada con cifrado local.', 'success');
+      return;
+    }
+
+    const expectedEmail = (state.settings.adminEmail || '').toLowerCase();
+    const candidateHash = Lic.hashPassword(pass, state.settings.adminSalt || '');
+    const emailOk = Lic.constantTimeEqual(email, expectedEmail);
+    const passOk = Lic.constantTimeEqual(candidateHash, state.settings.adminPasswordHash || '');
+
+    if (emailOk && passOk) {
+      failedAttempts = 0;
+      lockoutUntil = 0;
+      document.getElementById('loginPassword').value = '';
       sessionStorage.setItem(SESSION_KEY, '1');
       loginError.style.display = 'none';
       showApp();
       SaaS.showToast('Bienvenido al Panel Admin SaaS.', 'success');
     } else {
-      loginError.textContent = 'Credenciales incorrectas. Verifica correo y contraseña.';
+      failedAttempts += 1;
+      if (failedAttempts >= MAX_LOGIN_ATTEMPTS) {
+        lockoutUntil = Date.now() + LOCKOUT_MS;
+        failedAttempts = 0;
+        loginError.textContent = 'Cuenta bloqueada temporalmente por 60 segundos por seguridad.';
+      } else {
+        loginError.textContent = 'Credenciales incorrectas. Verifica correo y contraseña.';
+      }
       loginError.style.display = 'block';
     }
   });
 
   document.getElementById('adminLogoutBtn').addEventListener('click', () => {
     sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(SB_SESSION_KEY);
     showLogin();
     SaaS.showToast('Sesión cerrada.', 'info');
   });
@@ -74,9 +167,13 @@
   };
 
   const sidebar = document.getElementById('adminSidebar');
-  document.getElementById('adminMenuToggle').addEventListener('click', () => {
-    sidebar.classList.toggle('open');
-  });
+  const menuToggle = document.getElementById('adminMenuToggle');
+  if (menuToggle && sidebar) {
+    menuToggle.addEventListener('click', () => {
+      const isOpen = sidebar.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+  }
 
   function switchView(viewId) {
     document.querySelectorAll('.admin-nav-btn').forEach((btn) => {
@@ -88,12 +185,25 @@
     const meta = VIEW_META[viewId] || ['Panel Admin', ''];
     document.getElementById('adminViewTitle').textContent = meta[0];
     document.getElementById('adminViewSub').textContent = meta[1];
-    sidebar.classList.remove('open');
+    if (sidebar) sidebar.classList.remove('open');
+    if (menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
   }
 
   document.querySelectorAll('.admin-nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchView(btn.dataset.adminView));
   });
+
+  function requireLicenseSecret() {
+    const secret = String(state.settings.licenseSecret || '').trim();
+    if (!secret) {
+      SaaS.showToast('Configura primero tu clave secreta HMAC-SHA256 en la pestaña Configuración.', 'warning');
+      switchView('settings');
+      const secretInput = document.getElementById('setSecret');
+      if (secretInput) secretInput.focus();
+      return null;
+    }
+    return secret;
+  }
 
   // ================= RENDER GLOBAL =================
   function renderAll() {
@@ -158,9 +268,9 @@
       .map(
         (r) => `
       <div class="bar-row">
-        <strong>${r.label}</strong>
+        <strong>${SaaS.escapeHtml(r.label)}</strong>
         <div class="bar-track"><div class="bar-fill" style="width:${Math.round((r.val / maxVal) * 100)}%"></div></div>
-        <span style="text-align:right;font-weight:700;">${SaaS.formatCOP(r.val)}</span>
+        <span class="bar-val">${SaaS.escapeHtml(SaaS.formatCOP(r.val))}</span>
       </div>`
       )
       .join('');
@@ -173,14 +283,14 @@
       expEl.innerHTML = attentionList
         .map(
           ({ client, status }) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);">
+        <div class="attention-row">
           <div>
-            <strong style="font-size:14px;">${SaaS.escapeHtml(client.businessName)}</strong>
-            <div class="tiny muted">${SaaS.escapeHtml(client.ownerName)} · Vence: ${SaaS.formatDate(client.expiresAt)}</div>
+            <strong class="small">${SaaS.escapeHtml(client.businessName)}</strong>
+            <div class="tiny muted">${SaaS.escapeHtml(client.ownerName)} · Vence: ${SaaS.escapeHtml(SaaS.formatDate(client.expiresAt))}</div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="badge ${status.badge}">${status.label}</span>
-            <button type="button" class="btn btn-primary btn-xs" data-renew-client="${client.id}">⚡ Renovar</button>
+          <div class="attention-actions">
+            <span class="badge ${SaaS.escapeHtml(status.badge)}">${SaaS.escapeHtml(status.label)}</span>
+            <button type="button" class="btn btn-primary btn-xs" data-renew-client="${SaaS.escapeHtml(client.id)}">⚡ Renovar</button>
           </div>
         </div>`
         )
@@ -197,12 +307,13 @@
     const tbody = document.getElementById('requestsTableBody');
     const requests = state.requests || [];
     if (requests.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:28px;">No hay solicitudes registradas aún.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="muted table-empty">No hay solicitudes registradas aún.</td></tr>';
       return;
     }
 
     tbody.innerHTML = requests
       .map((r) => {
+        const safeId = SaaS.escapeHtml(r.id);
         const badge =
           r.status === 'approved'
             ? '<span class="badge badge-success">Aprobada</span>'
@@ -211,18 +322,20 @@
             : '<span class="badge badge-warning">Pendiente</span>';
         const actions =
           r.status === 'pending'
-            ? `<button class="btn btn-success btn-xs" data-approve-req="${r.id}">✅ Aprobar y emitir</button>
-               <button class="btn btn-danger btn-xs" data-reject-req="${r.id}">✖️</button>`
+            ? `<div class="table-actions">
+                 <button type="button" class="btn btn-success btn-xs" data-approve-req="${safeId}">✅ Aprobar y emitir</button>
+                 <button type="button" class="btn btn-danger btn-xs" data-reject-req="${safeId}" aria-label="Rechazar">✖️</button>
+               </div>`
             : `<span class="muted tiny">Procesada</span>`;
 
         return `
         <tr>
-          <td class="tiny muted">${SaaS.formatDate(r.createdAt)}</td>
+          <td class="tiny muted">${SaaS.escapeHtml(SaaS.formatDate(r.createdAt))}</td>
           <td><strong>${SaaS.escapeHtml(r.businessName)}</strong><div class="tiny muted">${SaaS.escapeHtml(r.ownerName)} · NIT: ${SaaS.escapeHtml(r.nit)}</div></td>
           <td class="tiny">${SaaS.escapeHtml(r.email)}<br/>📱 ${SaaS.escapeHtml(r.whatsapp)}</td>
-          <td><strong>${r.days} días</strong><div class="tiny muted">${SaaS.formatCOP(r.price)}</div></td>
+          <td><strong>${SaaS.escapeHtml(String(Number(r.days) || 0))} días</strong><div class="tiny muted">${SaaS.escapeHtml(SaaS.formatCOP(r.price))}</div></td>
           <td>${badge}</td>
-          <td style="display:flex;gap:6px;">${actions}</td>
+          <td>${actions}</td>
         </tr>`;
       })
       .join('');
@@ -236,9 +349,11 @@
   }
 
   function approveRequest(reqId) {
+    const secret = requireLicenseSecret();
+    if (!secret) return;
     const req = state.requests.find((r) => r.id === reqId);
     if (!req) return;
-    const serial = Lic.generateSerial(req.days, state.settings.licenseSecret);
+    const serial = Lic.generateSerial(req.days, secret);
     const now = Date.now();
     const client = {
       id: 'cli-' + now,
@@ -297,32 +412,34 @@
     });
 
     if (filtered.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;padding:28px;">No se encontraron clientes con ese criterio.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="muted table-empty">No se encontraron clientes con ese criterio.</td></tr>';
       return;
     }
 
     tbody.innerHTML = filtered
       .map((c) => {
         const st = SaaS.getClientStatus(c);
+        const safeId = SaaS.escapeHtml(c.id);
+        const safeSerial = SaaS.escapeHtml(c.serial);
         const waPhone = (c.whatsapp || '').replace(/\D/g, '');
         const waFull = waPhone.startsWith('57') ? waPhone : '57' + waPhone;
-        const waHref = `https://wa.me/${waFull}?text=${encodeURIComponent(SaaS.buildWhatsAppMessage(c, state.settings.appUrl))}`;
+        const waHref = `https://wa.me/${encodeURIComponent(waFull)}?text=${encodeURIComponent(SaaS.buildWhatsAppMessage(c, state.settings.appUrl))}`;
 
         return `
         <tr>
           <td><strong>${SaaS.escapeHtml(c.businessName)}</strong><div class="tiny muted">NIT: ${SaaS.escapeHtml(c.nit || '—')}</div></td>
           <td class="tiny"><strong>${SaaS.escapeHtml(c.ownerName)}</strong><br/>${SaaS.escapeHtml(c.email)}</td>
-          <td class="tiny"><strong>${c.days}d</strong><br/>${SaaS.formatCOP(c.pricePaid)}</td>
-          <td class="mono tiny">${SaaS.escapeHtml(c.serial)}</td>
-          <td class="tiny">${SaaS.formatDate(c.expiresAt)}</td>
-          <td><span class="badge ${st.badge}">${st.label}</span></td>
+          <td class="tiny"><strong>${SaaS.escapeHtml(String(Number(c.days) || 0))}d</strong><br/>${SaaS.escapeHtml(SaaS.formatCOP(c.pricePaid))}</td>
+          <td class="mono tiny">${safeSerial}</td>
+          <td class="tiny">${SaaS.escapeHtml(SaaS.formatDate(c.expiresAt))}</td>
+          <td><span class="badge ${SaaS.escapeHtml(st.badge)}">${SaaS.escapeHtml(st.label)}</span></td>
           <td>
-            <div style="display:flex;gap:4px;flex-wrap:wrap;">
-              <button class="btn btn-primary btn-xs" data-act-renew="${c.id}" title="Renovar licencia">⚡</button>
-              <button class="btn btn-secondary btn-xs" data-act-copy="${c.serial}" title="Copiar serial">📋</button>
-              <a class="btn btn-success btn-xs" href="${waHref}" target="_blank" rel="noopener" title="Enviar por WhatsApp">💬</a>
-              <button class="btn btn-secondary btn-xs" data-act-toggle="${c.id}" title="Suspender / Activar">${c.status === 'suspended' ? '▶️' : '🚫'}</button>
-              <button class="btn btn-danger btn-xs" data-act-del="${c.id}" title="Eliminar">🗑️</button>
+            <div class="table-actions">
+              <button type="button" class="btn btn-primary btn-xs" data-act-renew="${safeId}" title="Renovar licencia">⚡</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-act-copy="${safeSerial}" title="Copiar serial">📋</button>
+              <a class="btn btn-success btn-xs" href="${SaaS.escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer" title="Enviar por WhatsApp">💬</a>
+              <button type="button" class="btn btn-secondary btn-xs" data-act-toggle="${safeId}" title="Suspender / Activar">${c.status === 'suspended' ? '▶️' : '🚫'}</button>
+              <button type="button" class="btn btn-danger btn-xs" data-act-del="${safeId}" title="Eliminar">🗑️</button>
             </div>
           </td>
         </tr>`;
@@ -339,12 +456,14 @@
   }
 
   function renewClient(clientId) {
+    const secret = requireLicenseSecret();
+    if (!secret) return;
     const c = state.clients.find((x) => x.id === clientId);
     if (!c) return;
     const daysStr = prompt(`¿Cuántos días deseas renovar para "${c.businessName}"? (Ej: 30, 90, 365)`, String(c.days || 30));
     if (!daysStr) return;
     const days = Math.max(1, Math.min(365, parseInt(daysStr, 10) || 30));
-    const newSerial = Lic.generateSerial(days, state.settings.licenseSecret);
+    const newSerial = Lic.generateSerial(days, secret);
     const baseTime = Math.max(Date.now(), new Date(c.expiresAt).getTime());
     c.serial = newSerial;
     c.days = days;
@@ -378,23 +497,38 @@
   // Modal Nuevo Cliente
   const ncModal = document.getElementById('newClientModal');
   const ncForm = document.getElementById('newClientForm');
+  function closeNewClientModal() {
+    if (ncModal) ncModal.classList.remove('open');
+  }
   document.getElementById('quickNewClientBtn').addEventListener('click', () => ncModal.classList.add('open'));
-  document.getElementById('closeNewClientModal').addEventListener('click', () => ncModal.classList.remove('open'));
-  document.getElementById('cancelNewClientBtn').addEventListener('click', () => ncModal.classList.remove('open'));
+  document.getElementById('closeNewClientModal').addEventListener('click', closeNewClientModal);
+  document.getElementById('cancelNewClientBtn').addEventListener('click', closeNewClientModal);
+  if (ncModal) {
+    ncModal.addEventListener('click', (e) => {
+      if (e.target === ncModal) closeNewClientModal();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ncModal && ncModal.classList.contains('open')) {
+      closeNewClientModal();
+    }
+  });
 
   ncForm.addEventListener('submit', (e) => {
     e.preventDefault();
+    const secret = requireLicenseSecret();
+    if (!secret) return;
     const planId = document.getElementById('ncPlan').value;
     const plan = SaaS.DEFAULT_PLANS.find((p) => p.id === planId) || SaaS.DEFAULT_PLANS[1];
-    const serial = Lic.generateSerial(plan.days, state.settings.licenseSecret);
+    const serial = Lic.generateSerial(plan.days, secret);
     const now = Date.now();
     const client = {
       id: 'cli-' + now,
-      businessName: document.getElementById('ncBusiness').value.trim(),
-      ownerName: document.getElementById('ncOwner').value.trim(),
-      email: document.getElementById('ncEmail').value.trim(),
-      whatsapp: document.getElementById('ncWhatsapp').value.trim(),
-      nit: document.getElementById('ncNit').value.trim() || 'No registrado',
+      businessName: document.getElementById('ncBusiness').value.trim().slice(0, 120),
+      ownerName: document.getElementById('ncOwner').value.trim().slice(0, 120),
+      email: document.getElementById('ncEmail').value.trim().slice(0, 160),
+      whatsapp: document.getElementById('ncWhatsapp').value.trim().slice(0, 24),
+      nit: document.getElementById('ncNit').value.trim().slice(0, 32) || 'No registrado',
       planId: plan.id,
       days: plan.days,
       pricePaid: plan.price,
@@ -406,29 +540,31 @@
     state.clients.unshift(client);
     SaaS.saveState(state);
     ncForm.reset();
-    ncModal.classList.remove('open');
+    closeNewClientModal();
     renderAll();
     copyText(serial);
     SaaS.showToast(`Cliente creado y serial copiado: ${serial}`, 'success');
   });
 
-  // Exportar CSV
+  // Exportar CSV (protegido contra CSV Formula Injection)
   document.getElementById('exportCsvBtn').addEventListener('click', () => {
     const header = ['Negocio', 'Titular', 'NIT', 'Correo', 'WhatsApp', 'Plan', 'Dias', 'Precio', 'Serial', 'Vencimiento', 'Estado'];
     const rows = (state.clients || []).map((c) => [
       c.businessName, c.ownerName, c.nit, c.email, c.whatsapp, c.planId, c.days, c.pricePaid, c.serial, c.expiresAt, SaaS.getClientStatus(c).label,
     ]);
-    const csv = [header, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = [header, ...rows].map((r) => r.map((v) => SaaS.sanitizeCsvCell(v)).join(',')).join('\n');
     downloadFile('clientes_cajita_saas.csv', csv, 'text/csv;charset=utf-8;');
-    SaaS.showToast('CSV exportado.', 'success');
+    SaaS.showToast('CSV exportado de forma segura.', 'success');
   });
 
   // ================= GENERADOR Y VERIFICADOR HMAC =================
   document.getElementById('generateSerialBtn').addEventListener('click', () => {
+    const secret = requireLicenseSecret();
+    if (!secret) return;
     const custom = parseInt(document.getElementById('genCustomDays').value, 10);
     const days = custom >= 1 && custom <= 365 ? custom : parseInt(document.getElementById('genDays').value, 10) || 30;
-    const bizName = document.getElementById('genBizName').value.trim() || 'Tu Negocio';
-    const serial = Lic.generateSerial(days, state.settings.licenseSecret);
+    const bizName = document.getElementById('genBizName').value.trim().slice(0, 120) || 'Tu Negocio';
+    const serial = Lic.generateSerial(days, secret);
 
     document.getElementById('generatedSerialText').textContent = serial;
     document.getElementById('generatedWaMsg').value = SaaS.buildWhatsAppMessage(
@@ -449,13 +585,15 @@
   });
 
   document.getElementById('verifySerialBtn').addEventListener('click', () => {
+    const secret = requireLicenseSecret();
+    if (!secret) return;
     const raw = document.getElementById('verifyInput').value;
-    const res = Lic.verifySerial(raw, state.settings.licenseSecret);
+    const res = Lic.verifySerial(raw, secret);
     const el = document.getElementById('verifyResult');
     if (res.ok) {
       el.innerHTML = `<div class="badge badge-success" style="display:block;padding:12px;border-radius:12px;">
         ✅ Serial VÁLIDO<br/>
-        <span class="tiny">Duración: <strong>${res.days} días</strong> · Emitido: <strong>${res.issuedDate}</strong> · Nonce: <code>${res.nonce}</code></span>
+        <span class="tiny">Duración: <strong>${SaaS.escapeHtml(String(res.days))} días</strong> · Emitido: <strong>${SaaS.escapeHtml(res.issuedDate)}</strong> · Nonce: <code>${SaaS.escapeHtml(res.nonce)}</code></span>
       </div>`;
     } else {
       el.innerHTML = `<div class="badge badge-danger" style="display:block;padding:12px;border-radius:12px;">
@@ -466,25 +604,41 @@
 
   // ================= SUPABASE CLOUD REST =================
   document.getElementById('saveSbBtn').addEventListener('click', () => {
-    state.settings.supabaseUrl = document.getElementById('sbUrl').value.trim().replace(/\/+$/, '');
-    state.settings.supabaseServiceKey = document.getElementById('sbKey').value.trim();
+    const rawUrl = document.getElementById('sbUrl').value.trim().replace(/\/+$/, '');
+    const key = document.getElementById('sbKey').value.trim();
+
+    if (rawUrl && !SaaS.isSafeHttpsUrl(rawUrl)) {
+      SaaS.showToast('SUPABASE_URL debe comenzar con https://', 'danger');
+      return;
+    }
+
+    state.settings.supabaseUrl = rawUrl;
     SaaS.saveState(state);
-    SaaS.showToast('Credenciales Supabase guardadas localmente.', 'success');
+    if (key) {
+      sessionStorage.setItem(SB_SESSION_KEY, key);
+    } else {
+      sessionStorage.removeItem(SB_SESSION_KEY);
+    }
+    SaaS.showToast('URL guardada y clave almacenada solo para esta sesión.', 'success');
   });
 
   document.getElementById('fetchSbBtn').addEventListener('click', fetchSupabaseBusinesses);
 
   async function fetchSupabaseBusinesses() {
     const url = (document.getElementById('sbUrl').value || state.settings.supabaseUrl || '').trim().replace(/\/+$/, '');
-    const key = (document.getElementById('sbKey').value || state.settings.supabaseServiceKey || '').trim();
+    const key = (document.getElementById('sbKey').value || sessionStorage.getItem(SB_SESSION_KEY) || '').trim();
     const tbody = document.getElementById('supabaseTableBody');
 
     if (!url || !key) {
       SaaS.showToast('Ingresa SUPABASE_URL y SERVICE_ROLE_KEY primero.', 'warning');
       return;
     }
+    if (!SaaS.isSafeHttpsUrl(url)) {
+      SaaS.showToast('Por seguridad, SUPABASE_URL debe usar protocolo HTTPS.', 'danger');
+      return;
+    }
 
-    tbody.innerHTML = '<tr><td colspan="5" class="muted" style="text-align:center;padding:24px;">Consultando Supabase...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="muted table-empty">Consultando Supabase...</td></tr>';
     try {
       const resp = await fetch(`${url}/rest/v1/businesses?select=id,name,data&order=created_at.desc`, {
         headers: { apikey: key, Authorization: `Bearer ${key}` },
@@ -492,22 +646,25 @@
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const rows = await resp.json();
       if (!Array.isArray(rows) || rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="muted" style="text-align:center;padding:24px;">No hay negocios en la tabla businesses.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="muted table-empty">No hay negocios en la tabla businesses.</td></tr>';
         return;
       }
 
       tbody.innerHTML = rows
         .map((b) => {
           const lic = b.data && b.data.license ? b.data.license : null;
+          const safeId = SaaS.escapeHtml(String(b.id));
           return `
           <tr>
             <td><strong>${SaaS.escapeHtml(b.name || 'Sin nombre')}</strong></td>
             <td class="mono tiny muted">${SaaS.escapeHtml(String(b.id).slice(0, 12))}…</td>
             <td class="mono tiny">${lic ? SaaS.escapeHtml(lic.serial) : '<span class="muted">Sin licencia</span>'}</td>
-            <td class="tiny">${lic ? SaaS.formatDate(lic.expiresAt) : '—'}</td>
-            <td style="display:flex;gap:6px;">
-              <button class="btn btn-primary btn-xs" data-sb-renew="${b.id}">⚡ +30d Nube</button>
-              <button class="btn btn-danger btn-xs" data-sb-revoke="${b.id}">🚫 Quitar</button>
+            <td class="tiny">${lic ? SaaS.escapeHtml(SaaS.formatDate(lic.expiresAt)) : '—'}</td>
+            <td>
+              <div class="table-actions">
+                <button type="button" class="btn btn-primary btn-xs" data-sb-renew="${safeId}">⚡ +30d Nube</button>
+                <button type="button" class="btn btn-danger btn-xs" data-sb-revoke="${safeId}">🚫 Quitar</button>
+              </div>
             </td>
           </tr>`;
         })
@@ -521,17 +678,23 @@
       });
       SaaS.showToast(`Se cargaron ${rows.length} negocio(s) desde Supabase.`, 'success');
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="5" class="text-danger" style="text-align:center;padding:24px;">Error conectando con Supabase: ${SaaS.escapeHtml(err.message)}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="text-danger table-empty">Error conectando con Supabase: ${SaaS.escapeHtml(err.message)}</td></tr>`;
     }
   }
 
   async function updateSupabaseLicense(url, key, biz, days) {
     if (!biz) return;
+    let secret = null;
+    if (days > 0) {
+      secret = requireLicenseSecret();
+      if (!secret) return;
+    }
+
     const newData = { ...(biz.data || {}) };
     if (days > 0) {
-      const serial = Lic.generateSerial(days, state.settings.licenseSecret);
+      const serial = Lic.generateSerial(days, secret);
       const prevUsed = newData.license && Array.isArray(newData.license.usedSerials) ? newData.license.usedSerials : [];
-      newData.license = Lic.buildLicenseRecord(serial, days, state.settings.licenseSecret, prevUsed);
+      newData.license = Lic.buildLicenseRecord(serial, days, secret, prevUsed);
     } else {
       newData.license = null;
     }
@@ -560,36 +723,61 @@
     document.getElementById('setWhatsapp').value = state.settings.whatsapp || '';
     document.getElementById('setEmail').value = state.settings.supportEmail || '';
     document.getElementById('setAppUrl').value = state.settings.appUrl || SaaS.APP_URL;
-    document.getElementById('setSecret').value = state.settings.licenseSecret || Lic.DEFAULT_LICENSE_SECRET;
+    document.getElementById('setSecret').value = state.settings.licenseSecret || '';
     document.getElementById('setAdminEmail').value = state.settings.adminEmail || '';
     document.getElementById('sbUrl').value = state.settings.supabaseUrl || '';
-    document.getElementById('sbKey').value = state.settings.supabaseServiceKey || '';
+    document.getElementById('sbKey').value = sessionStorage.getItem(SB_SESSION_KEY) || '';
   }
 
   document.getElementById('settingsForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    state.settings.whatsapp = document.getElementById('setWhatsapp').value.trim();
-    state.settings.supportEmail = document.getElementById('setEmail').value.trim();
-    state.settings.appUrl = document.getElementById('setAppUrl').value.trim();
-    state.settings.licenseSecret = document.getElementById('setSecret').value.trim() || Lic.DEFAULT_LICENSE_SECRET;
-    state.settings.adminEmail = document.getElementById('setAdminEmail').value.trim();
+    const appUrl = document.getElementById('setAppUrl').value.trim();
+    if (appUrl && !SaaS.isSafeHttpsUrl(appUrl)) {
+      SaaS.showToast('La URL de la App POS debe comenzar con https://', 'danger');
+      return;
+    }
+
     const newPass = document.getElementById('setAdminPass').value;
+    if (newPass.trim() && newPass.trim().length < 8) {
+      SaaS.showToast('La nueva contraseña debe tener al menos 8 caracteres.', 'warning');
+      return;
+    }
+
+    state.settings.whatsapp = document.getElementById('setWhatsapp').value.trim().slice(0, 24);
+    state.settings.supportEmail = document.getElementById('setEmail').value.trim().slice(0, 160);
+    state.settings.appUrl = appUrl || SaaS.APP_URL;
+    state.settings.licenseSecret = document.getElementById('setSecret').value.trim();
+    state.settings.adminEmail = document.getElementById('setAdminEmail').value.trim().toLowerCase();
+
     if (newPass.trim()) {
-      state.settings.adminPassword = newPass.trim();
+      const salt = Lic.secureRandomHex(16);
+      state.settings.adminSalt = salt;
+      state.settings.adminPasswordHash = Lic.hashPassword(newPass.trim(), salt);
       document.getElementById('setAdminPass').value = '';
     }
+
     SaaS.saveState(state);
-    SaaS.showToast('Configuración guardada.', 'success');
+    SaaS.showToast('Configuración guardada de forma segura.', 'success');
   });
 
   document.getElementById('backupJsonBtn').addEventListener('click', () => {
-    downloadFile(`respaldo_cajita_saas_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(state, null, 2), 'application/json');
-    SaaS.showToast('Respaldo JSON descargado.', 'success');
+    const safeBackup = SaaS.createSafeBackup(state);
+    downloadFile(`respaldo_cajita_saas_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(safeBackup, null, 2), 'application/json');
+    SaaS.showToast('Respaldo JSON descargado (sin credenciales sensibles).', 'success');
   });
 
   document.getElementById('resetDemoDataBtn').addEventListener('click', () => {
-    if (!confirm('¿Restaurar los datos de ejemplo del panel SaaS?')) return;
+    if (!confirm('¿Restaurar los datos de ejemplo del panel SaaS? Se conservarán tus credenciales de acceso.')) return;
+    const prevAdminEmail = state.settings.adminEmail;
+    const prevSalt = state.settings.adminSalt;
+    const prevHash = state.settings.adminPasswordHash;
+    const prevSecret = state.settings.licenseSecret;
+
     state = SaaS.createSeedState();
+    state.settings.adminEmail = prevAdminEmail;
+    state.settings.adminSalt = prevSalt;
+    state.settings.adminPasswordHash = prevHash;
+    state.settings.licenseSecret = prevSecret;
     SaaS.saveState(state);
     renderAll();
     SaaS.showToast('Datos de ejemplo restaurados.', 'info');

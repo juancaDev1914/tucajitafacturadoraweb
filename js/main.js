@@ -18,9 +18,15 @@
   const mobileMenuBtn = document.getElementById('mobileMenuBtn');
   const navLinks = document.getElementById('navLinks');
   if (mobileMenuBtn && navLinks) {
-    mobileMenuBtn.addEventListener('click', () => navLinks.classList.toggle('open'));
+    mobileMenuBtn.addEventListener('click', () => {
+      const isOpen = navLinks.classList.toggle('open');
+      mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+    });
     navLinks.querySelectorAll('a').forEach((a) => {
-      a.addEventListener('click', () => navLinks.classList.remove('open'));
+      a.addEventListener('click', () => {
+        navLinks.classList.remove('open');
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      });
     });
   }
 
@@ -45,14 +51,14 @@
 
     catalogEl.innerHTML = MOCK_PRODUCTS.map(
       (p) => `
-      <div class="pos-prod-card" data-add-mock="${p.id}">
+      <button type="button" class="pos-prod-card" data-add-mock="${SaaS.escapeHtml(p.id)}">
         <div class="pos-prod-top">
-          <span style="font-size:20px;">${p.emoji}</span>
-          <span class="tiny muted">Stock ${p.stock}</span>
+          <span class="pos-prod-emoji">${SaaS.escapeHtml(p.emoji)}</span>
+          <span class="pos-prod-stock">Stock ${SaaS.escapeHtml(String(p.stock))}</span>
         </div>
-        <div class="pos-prod-name">${p.name}</div>
-        <div class="pos-prod-price">${SaaS.formatCOP(p.price)}</div>
-      </div>`
+        <div class="pos-prod-name">${SaaS.escapeHtml(p.name)}</div>
+        <div class="pos-prod-price">${SaaS.escapeHtml(SaaS.formatCOP(p.price))}</div>
+      </button>`
     ).join('');
 
     catalogEl.querySelectorAll('[data-add-mock]').forEach((card) => {
@@ -67,14 +73,14 @@
     });
 
     if (mockCart.length === 0) {
-      cartEl.innerHTML = '<div class="muted tiny" style="padding:12px 0;text-align:center;">Toca un producto para agregar</div>';
+      cartEl.innerHTML = '<div class="pos-cart-empty">Toca un producto para agregar</div>';
     } else {
       cartEl.innerHTML = mockCart
         .map(
           (item) => `
         <div class="pos-cart-row">
-          <span>${item.emoji} ${item.name} <strong>×${item.qty}</strong></span>
-          <strong>${SaaS.formatCOP(item.price * item.qty)}</strong>
+          <span class="pos-cart-item-label">${SaaS.escapeHtml(item.emoji)} ${SaaS.escapeHtml(item.name)} <strong>×${SaaS.escapeHtml(String(item.qty))}</strong></span>
+          <strong class="pos-cart-item-price">${SaaS.escapeHtml(SaaS.formatCOP(item.price * item.qty))}</strong>
         </div>`
         )
         .join('');
@@ -112,7 +118,9 @@
   document.querySelectorAll('.faq-q').forEach((btn) => {
     btn.addEventListener('click', () => {
       const item = btn.closest('.faq-item');
-      if (item) item.classList.toggle('open');
+      if (!item) return;
+      const isOpen = item.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(isOpen));
     });
   });
 
@@ -124,7 +132,6 @@
 
   function openCheckout(planId) {
     if (!modal) return;
-    if (planId && reqPlan) reqPlan.value = planId;
     if (form) {
       form.style.display = 'block';
       form.reset();
@@ -132,6 +139,8 @@
     }
     if (successBox) successBox.style.display = 'none';
     modal.classList.add('open');
+    const firstInput = document.getElementById('reqBusiness');
+    if (firstInput) setTimeout(() => firstInput.focus(), 60);
   }
 
   function closeCheckout() {
@@ -151,21 +160,42 @@
       if (e.target === modal) closeCheckout();
     });
   }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && modal.classList.contains('open')) {
+      closeCheckout();
+    }
+  });
 
   if (form) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      const businessName = document.getElementById('reqBusiness').value.trim().slice(0, 120);
+      const ownerName = document.getElementById('reqOwner').value.trim().slice(0, 120);
+      const email = document.getElementById('reqEmail').value.trim().slice(0, 160);
+      const whatsappRaw = document.getElementById('reqWhatsapp').value.trim();
+      const whatsappDigits = whatsappRaw.replace(/\D/g, '');
+      const nit = document.getElementById('reqNit').value.trim().slice(0, 32) || 'No registrado';
+
+      if (businessName.length < 2 || ownerName.length < 2) {
+        SaaS.showToast('Ingresa un nombre de negocio y titular válidos.', 'warning');
+        return;
+      }
+      if (whatsappDigits.length < 7 || whatsappDigits.length > 15) {
+        SaaS.showToast('Ingresa un número de WhatsApp válido (7 a 15 dígitos).', 'warning');
+        return;
+      }
+
       const state = SaaS.loadState();
       const planId = reqPlan.value;
       const plan = SaaS.DEFAULT_PLANS.find((p) => p.id === planId) || SaaS.DEFAULT_PLANS[1];
 
       const request = {
         id: 'req-' + Date.now(),
-        businessName: document.getElementById('reqBusiness').value.trim(),
-        ownerName: document.getElementById('reqOwner').value.trim(),
-        email: document.getElementById('reqEmail').value.trim(),
-        whatsapp: document.getElementById('reqWhatsapp').value.trim(),
-        nit: document.getElementById('reqNit').value.trim() || 'No registrado',
+        businessName,
+        ownerName,
+        email,
+        whatsapp: whatsappDigits,
+        nit,
         planId: plan.id,
         days: plan.days,
         price: plan.price,
@@ -186,7 +216,7 @@
           `• Correo: ${request.email}`
       );
       const waBtn = document.getElementById('whatsappOrderBtn');
-      if (waBtn) waBtn.href = `https://wa.me/${waNumber}?text=${waText}`;
+      if (waBtn) waBtn.href = `https://wa.me/${encodeURIComponent(waNumber)}?text=${waText}`;
 
       form.style.display = 'none';
       if (successBox) successBox.style.display = 'block';

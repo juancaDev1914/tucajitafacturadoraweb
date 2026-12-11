@@ -2,11 +2,13 @@
  * Motor de Licencias HMAC-SHA256 — Tu Cajita Facturadora SaaS
  * 100% compatible con src/utils/license.js y tools/license_generator.py
  * Formato: CAJITA-<DÍAS>D-YYMMDD-NONCE6-SIG12
+ *
+ * Seguridad: No incluye claves secretas hardcodeadas en código fuente.
+ * Usa crypto.getRandomValues para generación segura de nonces y sales.
  */
 (function (global) {
   'use strict';
 
-  const DEFAULT_LICENSE_SECRET = 'CAJITA-POS-2026-LIC-KEY-9F4A7C2E';
   const SERIAL_RE = /^CAJITA-(\d{1,3})D-(\d{6})-([A-Z0-9]{6})-([A-F0-9]{12})$/;
   const K = new Uint32Array([
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -74,9 +76,23 @@
     return out;
   }
 
+  function bytesToHex(bytes) {
+    return Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+
+  function sha256Hex(str) {
+    return bytesToHex(sha256Bytes(utf8Bytes(String(str))));
+  }
+
   function hmacSha256Hex(secret, message) {
+    const cleanSecret = String(secret || '').trim();
+    if (!cleanSecret) {
+      throw new Error('La clave secreta HMAC-SHA256 es obligatoria.');
+    }
     const blockSize = 64;
-    let keyBytes = utf8Bytes(String(secret));
+    let keyBytes = utf8Bytes(cleanSecret);
     if (keyBytes.length > blockSize) keyBytes = sha256Bytes(keyBytes);
     const key = new Uint8Array(blockSize);
     key.set(keyBytes);
@@ -99,10 +115,7 @@
     outer.set(innerHash, blockSize);
     const finalHash = sha256Bytes(outer);
 
-    return Array.from(finalHash)
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('')
-      .toUpperCase();
+    return bytesToHex(finalHash).toUpperCase();
   }
 
   function constantTimeEqual(a, b) {
@@ -112,6 +125,29 @@
     let diff = 0;
     for (let i = 0; i < sa.length; i++) diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
     return diff === 0;
+  }
+
+  function secureRandomBytes(length) {
+    const buf = new Uint8Array(length);
+    if (global.crypto && typeof global.crypto.getRandomValues === 'function') {
+      global.crypto.getRandomValues(buf);
+    } else {
+      for (let i = 0; i < length; i++) buf[i] = Math.floor(Math.random() * 256);
+    }
+    return buf;
+  }
+
+  function secureRandomHex(byteLength) {
+    return bytesToHex(secureRandomBytes(byteLength || 16));
+  }
+
+  function hashPassword(password, salt) {
+    const s = String(salt || '');
+    let hash = sha256Hex(`${s}:${String(password || '')}`);
+    for (let i = 0; i < 4096; i++) {
+      hash = sha256Hex(`${hash}:${s}:${i}`);
+    }
+    return hash;
   }
 
   function isValidYYMMDD(yymmdd) {
@@ -130,6 +166,10 @@
   }
 
   function generateSerial(days, secret) {
+    const cleanSecret = String(secret || '').trim();
+    if (!cleanSecret) {
+      throw new Error('Configura tu clave secreta HMAC-SHA256 en Configuración antes de emitir seriales.');
+    }
     const cleanDays = Math.max(1, Math.min(365, Math.floor(Number(days) || 30)));
     const now = new Date();
     const yymmdd =
@@ -137,14 +177,19 @@
       String(now.getMonth() + 1).padStart(2, '0') +
       String(now.getDate()).padStart(2, '0');
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const rand = secureRandomBytes(6);
     let nonce = '';
-    for (let i = 0; i < 6; i++) nonce += alphabet[Math.floor(Math.random() * alphabet.length)];
+    for (let i = 0; i < 6; i++) nonce += alphabet[rand[i] % alphabet.length];
     const payload = `CAJITA-${cleanDays}D-${yymmdd}-${nonce}`;
-    const sig = hmacSha256Hex(secret || DEFAULT_LICENSE_SECRET, payload).slice(0, 12);
+    const sig = hmacSha256Hex(cleanSecret, payload).slice(0, 12);
     return `${payload}-${sig}`;
   }
 
   function verifySerial(rawSerial, secret) {
+    const cleanSecret = String(secret || '').trim();
+    if (!cleanSecret) {
+      return { ok: false, error: 'Configura primero tu clave secreta HMAC-SHA256 en Configuración.' };
+    }
     const normalized = normalizeSerial(rawSerial);
     const match = SERIAL_RE.exec(normalized);
     if (!match) {
@@ -159,7 +204,7 @@
       return { ok: false, error: 'Fecha de emisión YYMMDD inválida.' };
     }
     const payload = `CAJITA-${days}D-${yymmdd}-${nonce}`;
-    const expected = hmacSha256Hex(secret || DEFAULT_LICENSE_SECRET, payload).slice(0, 12);
+    const expected = hmacSha256Hex(cleanSecret, payload).slice(0, 12);
     if (!constantTimeEqual(sig, expected)) {
       return { ok: false, error: 'Firma criptográfica HMAC-SHA256 inválida.' };
     }
@@ -173,6 +218,10 @@
   }
 
   function buildLicenseRecord(serial, days, secret, existingUsed) {
+    const cleanSecret = String(secret || '').trim();
+    if (!cleanSecret) {
+      throw new Error('Configura tu clave secreta HMAC-SHA256 antes de emitir licencias en la nube.');
+    }
     const now = new Date();
     const expires = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
     const used = Array.isArray(existingUsed) ? [...existingUsed] : [];
@@ -193,13 +242,16 @@
       lastSeenAt: Number(rec.lastSeenAt),
       usedSerials: rec.usedSerials,
     });
-    rec.mac = hmacSha256Hex(secret || DEFAULT_LICENSE_SECRET, `REC:${canonical}`).slice(0, 24);
+    rec.mac = hmacSha256Hex(cleanSecret, `REC:${canonical}`).slice(0, 24);
     return rec;
   }
 
   global.CajitaLicense = {
-    DEFAULT_LICENSE_SECRET,
+    sha256Hex,
     hmacSha256Hex,
+    constantTimeEqual,
+    secureRandomHex,
+    hashPassword,
     normalizeSerial,
     generateSerial,
     verifySerial,

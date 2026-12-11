@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self';" />
   <title>Centro Legal (Colombia) — Tu Cajita Facturadora SaaS</title>
   <meta name="description" content="Marco legal completo de Tu Cajita Facturadora SaaS en Colombia: Política de Privacidad (Ley 1581 de 2012), Términos y Condiciones, Aviso Tributario DIAN, Cookies y Derecho de Retracto." />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
@@ -24,7 +26,7 @@
 
       <div class="nav-actions">
         <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Cambiar tema">🌙</button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">🖨️ Imprimir / PDF</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="printLegalBtn">🖨️ Imprimir / PDF</button>
         <a href="index.html" class="btn btn-primary btn-sm">← Volver al inicio</a>
       </div>
     </div>
@@ -33,17 +35,17 @@
   <main class="container">
     <div class="legal-layout">
       <!-- Navegación lateral -->
-      <aside class="legal-nav no-print" aria-label="Documentos legales">
-        <button type="button" class="legal-tab-btn active" data-legal-tab="privacidad">🔒 Privacidad y Habeas Data</button>
-        <button type="button" class="legal-tab-btn" data-legal-tab="terminos">📜 Términos y Condiciones SaaS</button>
-        <button type="button" class="legal-tab-btn" data-legal-tab="dian">🧾 Aviso Tributario (DIAN)</button>
-        <button type="button" class="legal-tab-btn" data-legal-tab="cookies">🍪 Cookies y Almacenamiento</button>
-        <button type="button" class="legal-tab-btn" data-legal-tab="reembolsos">⚖️ Retracto, SLA y PQR</button>
+      <aside class="legal-nav no-print" role="tablist" aria-label="Documentos legales">
+        <button type="button" role="tab" aria-selected="true" class="legal-tab-btn active" data-legal-tab="privacidad">🔒 Privacidad y Habeas Data</button>
+        <button type="button" role="tab" aria-selected="false" class="legal-tab-btn" data-legal-tab="terminos">📜 Términos y Condiciones SaaS</button>
+        <button type="button" role="tab" aria-selected="false" class="legal-tab-btn" data-legal-tab="dian">🧾 Aviso Tributario (DIAN)</button>
+        <button type="button" role="tab" aria-selected="false" class="legal-tab-btn" data-legal-tab="cookies">🍪 Cookies y Almacenamiento</button>
+        <button type="button" role="tab" aria-selected="false" class="legal-tab-btn" data-legal-tab="reembolsos">⚖️ Retracto, SLA y PQR</button>
       </aside>
 
       <!-- Contenido legal -->
       <article class="legal-doc">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:24px;">
+        <div class="legal-doc-header">
           <div>
             <span class="badge badge-primary">Marco Legal — República de Colombia</span>
             <p class="muted tiny" style="margin-top:6px;">
@@ -54,7 +56,7 @@
         </div>
 
         <!-- TAB 1: PRIVACIDAD -->
-        <section class="legal-panel active" id="panel-privacidad">
+        <section class="legal-panel active" id="panel-privacidad" role="tabpanel">
           <h2>Política de Tratamiento de Datos Personales (Habeas Data)</h2>
           <p>
             En cumplimiento de la <strong>Ley Estatutaria 1581 de 2012</strong>, el <strong>Decreto Reglamentario 1377 de 2013</strong>,
@@ -109,7 +111,7 @@
         </section>
 
         <!-- TAB 2: TÉRMINOS -->
-        <section class="legal-panel" id="panel-terminos">
+        <section class="legal-panel" id="panel-terminos" role="tabpanel">
           <h2>Términos y Condiciones de Uso del Servicio SaaS</h2>
           <p>
             El acceso, suscripción y uso de <strong>Tu Cajita Facturadora</strong> se rige por las leyes de la República de Colombia,
@@ -153,7 +155,7 @@
         </section>
 
         <!-- TAB 3: DIAN -->
-        <section class="legal-panel" id="panel-dian">
+        <section class="legal-panel" id="panel-dian" role="tabpanel">
           <h2>Aviso Tributario y Aclaración sobre Facturación Electrónica (DIAN)</h2>
 
           <div class="legal-callout">
@@ -185,7 +187,7 @@
         </section>
 
         <!-- TAB 4: COOKIES -->
-        <section class="legal-panel" id="panel-cookies">
+        <section class="legal-panel" id="panel-cookies" role="tabpanel">
           <h2>Política de Cookies y Almacenamiento Local</h2>
           <p>
             En cumplimiento de la <strong>Ley 1581 de 2012</strong> y la <strong>Guía de la SIC sobre el uso de cookies y tecnologías similares</strong>,
@@ -214,7 +216,7 @@
         </section>
 
         <!-- TAB 5: RETRACTOS / SLA / PQR -->
-        <section class="legal-panel" id="panel-reembolsos">
+        <section class="legal-panel" id="panel-reembolsos" role="tabpanel">
           <h2>Derecho de Retracto, Política de Reembolsos, SLA y Canal PQR</h2>
 
           <h3>1. Derecho de Retracto (Ley 1480 de 2011, Art. 47)</h3>
@@ -251,38 +253,6 @@
   </main>
 
   <script src="js/store.js"></script>
-  <script>
-    (function () {
-      const SaaS = window.CajitaSaaS;
-      if (SaaS) {
-        SaaS.initTheme();
-        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
-          btn.addEventListener('click', () => SaaS.toggleTheme());
-        });
-      }
-
-      const validTabs = ['privacidad', 'terminos', 'dian', 'cookies', 'reembolsos'];
-      function activateTab(tabId) {
-        const target = validTabs.includes(tabId) ? tabId : 'privacidad';
-        document.querySelectorAll('.legal-tab-btn').forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.legalTab === target);
-        });
-        document.querySelectorAll('.legal-panel').forEach((panel) => {
-          panel.classList.toggle('active', panel.id === 'panel-' + target);
-        });
-        const url = new URL(window.location.href);
-        url.searchParams.set('tab', target);
-        window.history.replaceState({}, '', url);
-      }
-
-      document.querySelectorAll('.legal-tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => activateTab(btn.dataset.legalTab));
-      });
-
-      const params = new URLSearchParams(window.location.search);
-      const hashTab = window.location.hash.replace('#', '');
-      activateTab(params.get('tab') || hashTab || 'privacidad');
-    })();
-  </script>
+  <script src="js/legal.js"></script>
 </body>
 </html>
