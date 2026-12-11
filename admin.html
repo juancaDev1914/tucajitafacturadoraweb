@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin SaaS — Tu Cajita Facturadora</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- ================= PANTALLA DE LOGIN ADMIN ================= -->
+  <section id="adminLoginScreen" class="admin-login-screen">
+    <div class="admin-login-card">
+      <div class="brand" style="margin-bottom:18px;">
+        <img src="assets/favicon.svg" alt="Tu Cajita Facturadora" class="brand-icon" />
+        <span>
+          Tu Cajita Facturadora
+          <span class="brand-sub">Consola de Administración SaaS</span>
+        </span>
+      </div>
+
+      <h2 style="font-size:22px;margin-bottom:6px;">Iniciar sesión como Admin</h2>
+      <p class="muted small" style="margin-bottom:20px;">
+        Gestiona clientes, solicitudes, seriales HMAC-SHA256 y sincronización en Supabase.
+      </p>
+
+      <form id="adminLoginForm">
+        <div class="form-group">
+          <label for="loginEmail">Correo de administrador</label>
+          <input id="loginEmail" class="input" type="email" value="admin@tucajitafacturadora.com" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Contraseña</label>
+          <input id="loginPassword" class="input" type="password" value="AdminCajita2026!" required />
+        </div>
+        <div id="loginError" class="text-danger tiny" style="margin-bottom:12px;display:none;font-weight:700;"></div>
+        <button type="submit" class="btn btn-primary btn-block">🔐 Entrar al Panel Admin</button>
+      </form>
+
+      <div style="margin-top:18px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;color:var(--muted);">
+        <strong>Acceso inicial:</strong><br />
+        Correo: <code>admin@tucajitafacturadora.com</code><br />
+        Clave: <code>AdminCajita2026!</code> (puedes cambiarla en Configuración).
+      </div>
+
+      <div style="margin-top:16px;text-align:center;">
+        <a href="index.html" class="small text-primary" style="font-weight:700;">← Volver a la página principal</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PANEL ADMIN SAAS ================= -->
+  <div id="adminShell" class="admin-shell" style="display:none;">
+    <!-- Sidebar Oscuro estilo Cajita POS -->
+    <aside class="admin-sidebar" id="adminSidebar">
+      <div class="admin-brand">
+        <img src="assets/favicon.svg" alt="Logo" class="brand-icon" />
+        <div>
+          <h1>Cajita SaaS Admin</h1>
+          <p>Licencias &amp; Clientes v2.0</p>
+        </div>
+      </div>
+
+      <nav class="admin-nav">
+        <button type="button" class="admin-nav-btn active" data-admin-view="dashboard">
+          <span class="admin-nav-left">📊 Dashboard</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-admin-view="requests">
+          <span class="admin-nav-left">📥 Solicitudes</span>
+          <span class="admin-pill-count" id="pendingBadge" style="display:none;">0</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-admin-view="clients">
+          <span class="admin-nav-left">🏢 Clientes y Licencias</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-admin-view="serials">
+          <span class="admin-nav-left">🔑 Seriales HMAC</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-admin-view="supabase">
+          <span class="admin-nav-left">☁️ Supabase Cloud</span>
+        </button>
+        <button type="button" class="admin-nav-btn" data-admin-view="settings">
+          <span class="admin-nav-left">⚙️ Configuración</span>
+        </button>
+      </nav>
+
+      <div style="border-top:1px solid rgba(148,163,184,0.18);padding-top:14px;margin-top:14px;display:flex;flex-direction:column;gap:8px;">
+        <a href="index.html" class="btn btn-sm" style="background:rgba(148,163,184,0.12);color:#e2e8f0;">🌐 Ver Landing SaaS</a>
+        <a href="legal.html" class="btn btn-sm" style="background:rgba(148,163,184,0.12);color:#e2e8f0;">⚖️ Centro Legal</a>
+        <button type="button" id="adminLogoutBtn" class="btn btn-sm btn-danger">🚪 Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <!-- Contenido Principal -->
+    <main class="admin-main">
+      <div class="admin-topbar">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button type="button" class="btn btn-secondary btn-icon mobile-menu-btn" id="adminMenuToggle" aria-label="Menú">☰</button>
+          <div>
+            <h2 id="adminViewTitle" style="font-size:22px;">Dashboard SaaS</h2>
+            <p class="muted tiny" id="adminViewSub">Resumen general de licencias, ingresos y solicitudes</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Cambiar tema">🌙</button>
+          <button type="button" class="btn btn-primary btn-sm" id="quickNewClientBtn">+ Nuevo cliente</button>
+        </div>
+      </div>
+
+      <!-- ===== VISTA 1: DASHBOARD ===== -->
+      <section class="admin-view active" id="view-dashboard">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Licencias Vigentes</div>
+            <div class="kpi-value text-success" id="kpiActive">0</div>
+            <div class="kpi-sub" id="kpiTotalClients">0 clientes registrados</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Por Vencer / Vencidas</div>
+            <div class="kpi-value text-warning" id="kpiAttention">0</div>
+            <div class="kpi-sub">Requieren seguimiento o renovación</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Solicitudes Pendientes</div>
+            <div class="kpi-value text-primary" id="kpiRequests">0</div>
+            <div class="kpi-sub">Enviadas desde la Landing Page</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Ingresos Registrados</div>
+            <div class="kpi-value" id="kpiRevenue">$0</div>
+            <div class="kpi-sub" id="kpiMrr">MRR estimado: $0</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:20px;" class="dashboard-split">
+          <div class="card">
+            <h3 style="margin-bottom:16px;">📈 Ingresos por Plan</h3>
+            <div id="planChart"></div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-bottom:14px;">⚠️ Próximas a vencer / Vencidas</h3>
+            <div id="expiringList" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VISTA 2: SOLICITUDES ===== -->
+      <section class="admin-view" id="view-requests">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Negocio / Titular</th>
+                <th>Contacto</th>
+                <th>Plan</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="requestsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== VISTA 3: CLIENTES Y LICENCIAS ===== -->
+      <section class="admin-view" id="view-clients">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-bottom:16px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:260px;">
+            <input id="clientSearch" class="input" type="search" placeholder="🔍 Buscar negocio, dueño, correo o serial..." style="max-width:320px;" />
+            <select id="clientFilter" class="select" style="max-width:190px;">
+              <option value="all">Todos los estados</option>
+              <option value="active">🟢 Vigentes</option>
+              <option value="expiring">🟡 Por vencer (≤7d)</option>
+              <option value="expired">🔴 Vencidas</option>
+              <option value="suspended">⚪ Suspendidas</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="exportCsvBtn">📥 Exportar CSV</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Negocio</th>
+                <th>Titular / Contacto</th>
+                <th>Plan</th>
+                <th>Serial HMAC</th>
+                <th>Vencimiento</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="clientsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== VISTA 4: GENERADOR Y VERIFICADOR HMAC ===== -->
+      <section class="admin-view" id="view-serials">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+          <div class="card">
+            <h3 style="margin-bottom:8px;">🔑 Generar Serial HMAC-SHA256</h3>
+            <p class="muted small" style="margin-bottom:18px;">
+              100% compatible con <code>tu-cajita-facturadora.vercel.app</code> (validación offline y nube).
+            </p>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="genDays">Duración (días)</label>
+                <select id="genDays" class="select">
+                  <option value="30">30 días (Mensual)</option>
+                  <option value="60">60 días (Bimestral)</option>
+                  <option value="90" selected>90 días (Trimestral)</option>
+                  <option value="180">180 días (Semestral)</option>
+                  <option value="365">365 días (Anual)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="genCustomDays">O días exactos (1-365)</label>
+                <input id="genCustomDays" class="input" type="number" min="1" max="365" placeholder="Opcional" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="genBizName">Nombre del negocio (para mensaje WhatsApp)</label>
+              <input id="genBizName" class="input" type="text" placeholder="Ej: Tienda La Bendición" />
+            </div>
+
+            <button type="button" id="generateSerialBtn" class="btn btn-primary btn-block" style="margin-bottom:16px;">
+              ⚡ Generar Serial Real
+            </button>
+
+            <div id="generatedSerialWrap" style="display:none;">
+              <div class="serial-box" style="margin-bottom:12px;">
+                <span id="generatedSerialText"></span>
+                <button type="button" id="copySerialBtn" class="btn btn-xs btn-primary">Copiar</button>
+              </div>
+              <div class="form-group">
+                <label for="generatedWaMsg">Mensaje listo para WhatsApp</label>
+                <textarea id="generatedWaMsg" class="textarea" rows="6" readonly></textarea>
+              </div>
+              <button type="button" id="copyWaMsgBtn" class="btn btn-success btn-sm btn-block">📋 Copiar mensaje para WhatsApp</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-bottom:8px;">✅ Verificar Serial</h3>
+            <p class="muted small" style="margin-bottom:18px;">
+              Comprueba si un serial tiene formato válido, fecha real y firma criptográfica correcta.
+            </p>
+            <div class="form-group">
+              <label for="verifyInput">Pega el serial a verificar</label>
+              <input id="verifyInput" class="input mono" type="text" placeholder="CAJITA-30D-261211-XXXXXX-XXXXXXXXXXXX" />
+            </div>
+            <button type="button" id="verifySerialBtn" class="btn btn-secondary btn-block">🔍 Verificar firma HMAC</button>
+            <div id="verifyResult" style="margin-top:16px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VISTA 5: SUPABASE CLOUD ===== -->
+      <section class="admin-view" id="view-supabase">
+        <div class="card" style="margin-bottom:20px;">
+          <h3 style="margin-bottom:6px;">☁️ Sincronización Directa con Supabase</h3>
+          <p class="muted small" style="margin-bottom:16px;">
+            Conecta tu proyecto de Supabase (tabla <code>businesses</code>) para listar negocios reales en producción, activar/renovar licencias en la nube o suspender cuentas sin borrar datos.
+            Las credenciales se guardan <strong>solo en tu navegador local</strong>.
+          </p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="sbUrl">SUPABASE_URL</label>
+              <input id="sbUrl" class="input" type="url" placeholder="https://tu-proyecto.supabase.co" />
+            </div>
+            <div class="form-group">
+              <label for="sbKey">SUPABASE_SERVICE_ROLE_KEY</label>
+              <input id="sbKey" class="input" type="password" placeholder="eyJhbGciOi..." />
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" id="saveSbBtn" class="btn btn-secondary btn-sm">💾 Guardar credenciales</button>
+            <button type="button" id="fetchSbBtn" class="btn btn-primary btn-sm">🔄 Cargar negocios desde Supabase</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Negocio (Supabase)</th>
+                <th>ID</th>
+                <th>Serial Actual</th>
+                <th>Vencimiento</th>
+                <th>Acciones Nube</th>
+              </tr>
+            </thead>
+            <tbody id="supabaseTableBody">
+              <tr>
+                <td colspan="5" class="muted" style="text-align:center;padding:28px;">
+                  Configura tu URL y Service Role Key arriba y haz clic en <strong>Cargar negocios desde Supabase</strong>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== VISTA 6: CONFIGURACIÓN ===== -->
+      <section class="admin-view" id="view-settings">
+        <div class="card" style="max-width:720px;">
+          <h3 style="margin-bottom:16px;">⚙️ Configuración del Portal SaaS</h3>
+          <form id="settingsForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="setWhatsapp">WhatsApp de ventas (con código país)</label>
+                <input id="setWhatsapp" class="input" type="text" placeholder="573001234567" />
+              </div>
+              <div class="form-group">
+                <label for="setEmail">Correo de soporte / PQR</label>
+                <input id="setEmail" class="input" type="email" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="setAppUrl">URL de producción de la App POS</label>
+              <input id="setAppUrl" class="input" type="url" />
+            </div>
+            <div class="form-group">
+              <label for="setSecret">Clave secreta HMAC-SHA256 (debe coincidir con VITE_LICENSE_SECRET)</label>
+              <input id="setSecret" class="input mono" type="text" />
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="setAdminEmail">Correo Admin</label>
+                <input id="setAdminEmail" class="input" type="email" />
+              </div>
+              <div class="form-group">
+                <label for="setAdminPass">Nueva Contraseña Admin</label>
+                <input id="setAdminPass" class="input" type="password" placeholder="Dejar vacío para no cambiar" />
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+              <button type="submit" class="btn btn-primary">💾 Guardar configuración</button>
+              <button type="button" id="backupJsonBtn" class="btn btn-secondary">📦 Descargar respaldo JSON</button>
+              <button type="button" id="resetDemoDataBtn" class="btn btn-danger">🔄 Restaurar datos de ejemplo</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= MODAL NUEVO CLIENTE ================= -->
+  <div class="modal-backdrop" id="newClientModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Registrar Cliente y Emitir Licencia</h3>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeNewClientModal">✕</button>
+      </div>
+      <form id="newClientForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="ncBusiness">Nombre del negocio *</label>
+            <input id="ncBusiness" class="input" required />
+          </div>
+          <div class="form-group">
+            <label for="ncOwner">Nombre del titular *</label>
+            <input id="ncOwner" class="input" required />
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="ncEmail">Correo *</label>
+            <input id="ncEmail" class="input" type="email" required />
+          </div>
+          <div class="form-group">
+            <label for="ncWhatsapp">WhatsApp *</label>
+            <input id="ncWhatsapp" class="input" required />
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="ncPlan">Plan</label>
+            <select id="ncPlan" class="select">
+              <option value="mensual">Mensual (30d · $39.900)</option>
+              <option value="trimestral" selected>Trimestral (90d · $99.900)</option>
+              <option value="anual">Anual (365d · $349.000)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="ncNit">NIT / Cédula</label>
+            <input id="ncNit" class="input" placeholder="Opcional" />
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px;">
+          <button type="button" class="btn btn-secondary" id="cancelNewClientBtn">Cancelar</button>
+          <button type="submit" class="btn btn-primary">⚡ Crear y generar serial</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/license-engine.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

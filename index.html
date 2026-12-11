@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tu Cajita Facturadora — POS Offline-First, Inventario y Contabilidad SaaS</title>
+  <meta name="description" content="Sistema Punto de Venta (POS) SaaS offline-first para tiendas, minimercados y comercios en Colombia. Facturación rápida, inventario, arqueo de caja, fiados, gastos y nómina." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- ================= NAVBAR ================= -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="index.html" class="brand">
+        <img src="assets/favicon.svg" alt="Tu Cajita Facturadora" class="brand-icon" />
+        <span>
+          Tu Cajita Facturadora
+          <span class="brand-sub">POS + Inventario · v2.0.0</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" id="navLinks" aria-label="Navegación principal">
+        <a href="#modulos">Módulos</a>
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="#planes">Planes</a>
+        <a href="#faq">Preguntas</a>
+        <a href="legal.html">Legal</a>
+        <a href="admin.html">Admin SaaS</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Cambiar tema">🌙</button>
+        <a href="https://tu-cajita-facturadora.vercel.app/?view=login" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Iniciar sesión</a>
+        <a href="https://tu-cajita-facturadora.vercel.app/" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Demo 24h Gratis</a>
+        <button type="button" class="btn btn-secondary btn-icon mobile-menu-btn" id="mobileMenuBtn" aria-label="Menú">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= HERO ================= -->
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="badge badge-primary">⚡ v2.0.0 · Offline-First + Nube Supabase · PWA</span>
+          <h1>Controla tu caja, inventario y ganancias <span class="text-primary">incluso sin internet.</span></h1>
+          <p class="lead">
+            El punto de venta (POS) diseñado para tiendas, minimercados, cafeterías y emprendimientos en Colombia.
+            Factura en segundos, cuadra tu caja sin dolores de cabeza y descubre al instante si ganaste o perdiste en el mes.
+          </p>
+
+          <div class="hero-cta">
+            <a href="https://tu-cajita-facturadora.vercel.app/" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
+              ⚡ Probar Demo 24h Gratis
+            </a>
+            <a href="#planes" class="btn btn-secondary btn-lg">
+              Ver planes y precios
+            </a>
+          </div>
+
+          <div class="hero-checks">
+            <span>✅ Sin tarjeta para probar</span>
+            <span>✅ Funciona en celular, tablet y PC</span>
+            <span>✅ Respaldo automático en la nube</span>
+          </div>
+        </div>
+
+        <!-- Preview Interactivo basado en POSView real -->
+        <div class="pos-mockup" aria-label="Vista previa interactiva de Cajita POS">
+          <div class="pos-mockup-bar">
+            <div class="pos-dots"><i></i><i></i><i></i></div>
+            <span>Cajita POS · Mi Tienda</span>
+            <span style="color:#4ade80;">● En línea · Sincronizado</span>
+          </div>
+          <div class="pos-mockup-body">
+            <div class="pos-mini-side" aria-hidden="true">
+              <div class="pos-mini-ico active" title="Caja / POS">🏪</div>
+              <div class="pos-mini-ico" title="Inventario">📦</div>
+              <div class="pos-mini-ico" title="Ventas">📜</div>
+              <div class="pos-mini-ico" title="Contabilidad y Fiados">📒</div>
+              <div class="pos-mini-ico" title="Reportes">📈</div>
+              <div class="pos-mini-ico" title="Nómina">👥</div>
+            </div>
+
+            <div class="pos-mini-catalog">
+              <div class="pos-mini-search">
+                <span>🔍 Toca un producto para simular venta</span>
+                <span class="badge badge-success" style="padding:2px 8px;font-size:10px;">Caja Abierta</span>
+              </div>
+              <div class="pos-mini-grid" id="mockCatalog"></div>
+            </div>
+
+            <div class="pos-mini-cart">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="font-size:13px;">🛒 Carrito</strong>
+                  <button type="button" id="mockClearBtn" class="btn btn-ghost btn-xs" style="padding:2px 6px;">Limpiar</button>
+                </div>
+                <div class="pos-cart-items" id="mockCartItems"></div>
+              </div>
+
+              <div>
+                <div class="pos-cart-total">
+                  <small>TOTAL A COBRAR</small>
+                  <strong id="mockCartTotal">$0</strong>
+                </div>
+                <div style="display:flex;gap:4px;margin-bottom:8px;font-size:10px;color:var(--muted);font-weight:700;">
+                  <span>💵 Efectivo</span>·<span>📱 Nequi</span>·<span>💳 Tarjeta</span>
+                </div>
+                <button type="button" id="mockPayBtn" class="btn btn-primary btn-sm btn-block">✅ Cobrar ahora</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TRUST STRIP ================= -->
+    <section class="trust-strip">
+      <div class="container trust-grid">
+        <div class="trust-item">
+          <strong>100% Offline-First</strong>
+          <span>IndexedDB + sincronización automática</span>
+        </div>
+        <div class="trust-item">
+          <strong>PWA Instalable</strong>
+          <span>Como app nativa en Android, iOS y PC</span>
+        </div>
+        <div class="trust-item">
+          <strong>Aislamiento RLS</strong>
+          <span>Cada negocio privado en Supabase</span>
+        </div>
+        <div class="trust-item">
+          <strong>Seriales HMAC-SHA256</strong>
+          <span>Activación instantánea sin fricción</span>
+        </div>
+        <div class="trust-item">
+          <strong>Cumplimiento Colombia</strong>
+          <span>Habeas Data Ley 1581 y aviso DIAN</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MÓDULOS ================= -->
+    <section class="section" id="modulos">
+      <div class="container">
+        <div class="section-head">
+          <span class="badge badge-primary">Todo en un solo lugar</span>
+          <h2>9 módulos reales pensados para el día a día de tu negocio</h2>
+          <p>
+            Sin configuraciones eternas ni jerga contable complicada. Cada módulo está diseñado para ahorrar tiempo en caja y proteger tu dinero.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="card card-hover">
+            <div class="feature-icon">🏪</div>
+            <h3>Caja y Facturación POS</h3>
+            <p>Cobra en segundos desde celular, tablet o PC con búsqueda instantánea por nombre o código.</p>
+            <ul class="feature-list">
+              <li>Efectivo, Nequi, Daviplata, Transferencia y Tarjeta</li>
+              <li>Cálculo automático de cambio y ventas pendientes</li>
+              <li>Tickets imprimibles y control de stock en vivo</li>
+            </ul>
+          </article>
+
+          <article class="card card-hover">
+            <div class="feature-icon">📦</div>
+            <h3>Inventario Inteligente</h3>
+            <p>Controla tus existencias, costos y márgenes reales sin planillas desactualizadas.</p>
+            <ul class="feature-list">
+              <li>Alertas automáticas de stock mínimo</li>
+              <li>Reabastecimiento rápido (+1, +5, +10, +24, +50)</li>
+              <li>Margen estimado automático por producto</li>
+            </ul>
+          </article>
+
+          <article class="card card-hover">
+            <div class="feature-icon">💰</div>
+            <h3>Arqueo y Cierre de Caja</h3>
+            <p>Abre con efectivo inicial y cierra sabiendo exactamente cuánto debe haber en el cajón.</p>
+            <ul class="feature-list">
+              <li>Descuenta cambios devueltos por pagos en transferencia</li>
+              <li>Registra retiros, ingresos extra y base del día siguiente</li>
+              <li>Ganancia neta de cada turno congelada en historial</li>
+            </ul>
+          </article>
+
+          <article class="card card-hover">
+            <div class="feature-icon">📒</div>
+            <h3>Contabilidad Simple y Fiados</h3>
+            <p>Resumen mensual "¿Gané o perdí?" en español claro, sin necesidad de ser contador.</p>
+            <ul class="feature-list">
+              <li>Gastos fijos (arriendo, luz, internet) copiables en 1 clic</li>
+              <li>Control de fiados y proveedores con abonos parciales</li>
+              <li>Alertas de vencimiento y gráfico de gastos</li>
+            </ul>
+          </article>
+
+          <article class="card card-hover">
+            <div class="feature-icon">📈</div>
+            <h3>Reportes y Dashboard</h3>
+            <p>Toma decisiones con números reales: ventas, costos congelados y utilidad real por producto.</p>
+            <ul class="feature-list">
+              <li>Vistas semanales, mensuales y trimestrales</li>
+              <li>Top productos y distribución por medio de pago</li>
+              <li>Exportación directa a CSV para Excel</li>
+            </ul>
+          </article>
+
+          <article class="card card-hover">
+            <div class="feature-icon">👥</div>
+            <h3>Nómina y Roles de Equipo</h3>
+            <p>Asigna permisos seguros a tus cajeros y calcula sus pagos automáticamente según sus ventas.</p>
+            <ul class="feature-list">
+              <li>Roles separados: Administrador y Vendedor/Cajero</li>
+              <li>Nómina diaria, semanal, quincenal o mensual prorrateada</li>
+              <li>Cálculo automático de comisiones sobre ventas</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CÓMO FUNCIONA ================= -->
+    <section class="section section-alt" id="como-funciona">
+      <div class="container">
+        <div class="section-head">
+          <span class="badge badge-success">Activación en 1 minuto</span>
+          <h2>¿Cómo empezar con Tu Cajita Facturadora SaaS?</h2>
+          <p>Sin instalaciones complejas ni contratos forzosos. Empiezas hoy mismo desde tu navegador.</p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <h3>Prueba gratis o elige tu plan</h3>
+            <p class="muted" style="margin-top:8px;">
+              Explora la <strong>Demo ligera de 24 horas</strong> sin crear cuenta, o solicita tu plan Mensual, Trimestral o Anual desde esta página.
+            </p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <h3>Recibe tu serial HMAC-SHA256</h3>
+            <p class="muted" style="margin-top:8px;">
+              Una vez confirmado tu pago (Nequi, Daviplata o transferencia), recibes al instante tu serial único <code class="small">CAJITA-30D-...</code> por WhatsApp.
+            </p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <h3>Crea tu negocio y vende</h3>
+            <p class="muted" style="margin-top:8px;">
+              Entra a la app en <code class="small">/registro</code>, pega tu serial, crea tu usuario y contraseña, e instala la PWA en tu dispositivo.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PLANES Y PRECIOS ================= -->
+    <section class="section" id="planes">
+      <div class="container">
+        <div class="section-head">
+          <span class="badge badge-primary">Precios claros en Pesos Colombianos (COP)</span>
+          <h2>Elige el plan que mejor acompaña tu negocio</h2>
+          <p>Todos los planes pagos incluyen los 9 módulos completos, cajeros ilimitados, respaldo en la nube y soporte por WhatsApp.</p>
+        </div>
+
+        <div class="pricing-grid">
+          <!-- Demo -->
+          <div class="plan-card">
+            <h3 class="plan-name">Demo 24h</h3>
+            <p class="plan-desc">Prueba rápida en tu navegador para conocer todo el flujo del POS.</p>
+            <div class="plan-price">
+              <strong>$0</strong>
+              <span>/ 24 horas</span>
+            </div>
+            <div class="plan-save">Sin registro ni tarjeta</div>
+            <ul class="plan-features">
+              <li>Acceso inmediato a la interfaz POS</li>
+              <li>Almacenamiento local temporal</li>
+              <li>Productos y ventas de prueba</li>
+              <li>Sin sincronización en la nube</li>
+            </ul>
+            <a href="https://tu-cajita-facturadora.vercel.app/" target="_blank" rel="noopener" class="btn btn-secondary btn-block">
+              Probar Demo ahora
+            </a>
+          </div>
+
+          <!-- Mensual -->
+          <div class="plan-card">
+            <h3 class="plan-name">Plan Mensual</h3>
+            <p class="plan-desc">Ideal para arrancar sin compromisos largos y pagar mes a mes.</p>
+            <div class="plan-price">
+              <strong>$39.900</strong>
+              <span>COP / 30 días</span>
+            </div>
+            <div class="plan-save">Renovación flexible por serial</div>
+            <ul class="plan-features">
+              <li>Los 9 módulos completos + Contabilidad</li>
+              <li>Offline-First + Sincronización Supabase</li>
+              <li>Cajeros y productos ilimitados</li>
+              <li>Exportación CSV y respaldos JSON</li>
+              <li>Soporte por WhatsApp</li>
+            </ul>
+            <button type="button" class="btn btn-secondary btn-block" data-select-plan="mensual">
+              Solicitar Plan Mensual
+            </button>
+          </div>
+
+          <!-- Trimestral -->
+          <div class="plan-card popular">
+            <span class="plan-tag">Más elegido</span>
+            <h3 class="plan-name">Plan Trimestral</h3>
+            <p class="plan-desc">El equilibrio perfecto para comercios activos que buscan ahorro.</p>
+            <div class="plan-price">
+              <strong>$99.900</strong>
+              <span>COP / 90 días</span>
+            </div>
+            <div class="plan-save">🎉 Ahorras $19.800 (17% OFF)</div>
+            <ul class="plan-features">
+              <li>Todo lo del Plan Mensual</li>
+              <li>Equivale a $33.300 / mes</li>
+              <li>Acompañamiento de configuración inicial</li>
+              <li>Renovación directa en la nube</li>
+              <li>Soporte prioritario por WhatsApp</li>
+            </ul>
+            <button type="button" class="btn btn-primary btn-block" data-select-plan="trimestral">
+              Elegir Plan Trimestral
+            </button>
+          </div>
+
+          <!-- Anual -->
+          <div class="plan-card">
+            <h3 class="plan-name">Plan Anual</h3>
+            <p class="plan-desc">Un año completo de tranquilidad para tu tienda o negocio.</p>
+            <div class="plan-price">
+              <strong>$349.000</strong>
+              <span>COP / 365 días</span>
+            </div>
+            <div class="plan-save">🔥 Ahorras $129.800 (27% OFF)</div>
+            <ul class="plan-features">
+              <li>Todo lo del Plan Trimestral</li>
+              <li>Equivale a $29.083 / mes</li>
+              <li>Capacitación personalizada 1 a 1</li>
+              <li>Acceso anticipado a nuevas versiones</li>
+              <li>Soporte VIP y respaldo asistido</li>
+            </ul>
+            <button type="button" class="btn btn-secondary btn-block" data-select-plan="anual">
+              Solicitar Plan Anual
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FAQ ================= -->
+    <section class="section section-alt" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <span class="badge badge-neutral">Preguntas Frecuentes</span>
+          <h2>Resolvemos tus dudas antes de empezar</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item open">
+            <button type="button" class="faq-q">
+              <span>¿De verdad funciona si se cae el internet en mi tienda?</span>
+              <span class="faq-chevron">▼</span>
+            </button>
+            <div class="faq-a">
+              Sí. Tu Cajita Facturadora es 100% <strong>offline-first</strong>: guarda ventas, inventario y cierres de caja en la base de datos local del navegador (IndexedDB) con red de seguridad en <code>localStorage</code>. Cuando vuelve el internet, todo se sincroniza automáticamente con Supabase.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q">
+              <span>¿Los tickets reemplazan la Factura Electrónica ante la DIAN?</span>
+              <span class="faq-chevron">▼</span>
+            </button>
+            <div class="faq-a">
+              No. Conforme a la <strong>Resolución DIAN 000165 de 2023</strong>, los comprobantes generados por la aplicación son documentos internos de control de ventas y caja; no sustituyen una Factura Electrónica de Venta ni un Documento Equivalente Electrónico POS validado ante la DIAN. Cada comercio es responsable de sus obligaciones tributarias.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q">
+              <span>¿Qué pasa con mis ventas e inventario si se vence mi licencia?</span>
+              <span class="faq-chevron">▼</span>
+            </button>
+            <div class="faq-a">
+              <strong>Nunca borramos tus datos.</strong> Si tu licencia vence, la app te mostrará la pantalla de renovación para ingresar un nuevo serial (o renovaremos tu licencia directamente en la nube). En cuanto renueves, recuperas el acceso inmediato a todo tu historial, productos y clientes.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q">
+              <span>¿En cuántos dispositivos puedo usar mi cuenta?</span>
+              <span class="faq-chevron">▼</span>
+            </button>
+            <div class="faq-a">
+              Puedes usarla en celular, tablet o computador (Windows, Mac, Android, iOS) e instalarla como app nativa (PWA). Además puedes crear usuarios con rol <strong>Cajero/Vendedor</strong> para que tus empleados facturen sin acceder a reportes, ganancias ni configuración.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-q">
+              <span>¿Puedo solicitar reembolso o ejercer el derecho de retracto?</span>
+              <span class="faq-chevron">▼</span>
+            </button>
+            <div class="faq-a">
+              Sí. Cumplimos con el <strong>Estatuto del Consumidor (Ley 1480 de 2011, Art. 47)</strong> de Colombia y garantizamos tus derechos como consumidor. Consulta todos los detalles en nuestro <a href="legal.html#reembolsos" class="text-primary" style="text-decoration:underline;font-weight:700;">Centro Legal</a>.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CTA FINAL ================= -->
+    <section class="section">
+      <div class="container">
+        <div class="cta-box">
+          <h2>Lleva el control real de tu negocio hoy mismo</h2>
+          <p>
+            Deja atrás los cuadernos perdidos y los descuadres al final del día. Prueba Tu Cajita Facturadora gratis durante 24 horas o activa tu licencia en menos de 1 minuto.
+          </p>
+          <div class="cta-actions">
+            <a href="https://tu-cajita-facturadora.vercel.app/" target="_blank" rel="noopener" class="btn btn-primary btn-lg">
+              ⚡ Probar Demo 24h Gratis
+            </a>
+            <button type="button" class="btn btn-secondary btn-lg" data-select-plan="trimestral" style="background:#ffffff;color:#0f172a;">
+              🚀 Solicitar Licencia SaaS
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="color:#fff;margin-bottom:12px;">
+            <img src="assets/favicon.svg" alt="Tu Cajita Facturadora" class="brand-icon" />
+            <span>Tu Cajita Facturadora</span>
+          </div>
+          <p class="small" style="color:#94a3b8;max-width:320px;">
+            Plataforma SaaS de Punto de Venta (POS) offline-first, inventario, arqueo de caja, contabilidad simple y nómina para comercios en Colombia.
+          </p>
+        </div>
+
+        <div>
+          <h4>Producto</h4>
+          <ul class="footer-links">
+            <li><a href="#modulos">Módulos</a></li>
+            <li><a href="#planes">Planes y Precios</a></li>
+            <li><a href="https://tu-cajita-facturadora.vercel.app/" target="_blank" rel="noopener">Probar Demo 24h</a></li>
+            <li><a href="https://tu-cajita-facturadora.vercel.app/?view=login" target="_blank" rel="noopener">Iniciar sesión en la App</a></li>
+            <li><a href="https://tu-cajita-facturadora.vercel.app/registro" target="_blank" rel="noopener">Activar Serial (/registro)</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Marco Legal (Colombia)</h4>
+          <ul class="footer-links">
+            <li><a href="legal.html?tab=privacidad">Política de Privacidad (Ley 1581)</a></li>
+            <li><a href="legal.html?tab=terminos">Términos y Condiciones SaaS</a></li>
+            <li><a href="legal.html?tab=dian">Aviso Tributario (DIAN)</a></li>
+            <li><a href="legal.html?tab=cookies">Política de Cookies</a></li>
+            <li><a href="legal.html?tab=reembolsos">Derecho de Retracto y SLA</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Administración y Contacto</h4>
+          <ul class="footer-links">
+            <li><a href="admin.html">🔐 Panel Admin SaaS</a></li>
+            <li><a href="mailto:soporte@tucajitafacturadora.com">soporte@tucajitafacturadora.com</a></li>
+            <li><a href="#planes">Solicitar licencia por WhatsApp</a></li>
+            <li><a href="legal.html?tab=reembolsos">Canal PQR (SIC / Consumidor)</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="dian-disclaimer">
+        <strong>Aviso Legal y Tributario (República de Colombia):</strong> Tu Cajita Facturadora opera bajo la Ley 1581 de 2012 (Habeas Data), Ley 527 de 1999 y Ley 1480 de 2011. Los comprobantes emitidos por el sistema POS son documentos internos de control administrativo y <strong>no sustituyen una Factura Electrónica de Venta validada ante la DIAN</strong> (Resolución 000165 de 2023).
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 Tu Cajita Facturadora. Todos los derechos reservados.</span>
+        <span>Hecho para emprendedores y comercios de Colombia 🇨🇴</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= MODAL SOLICITUD DE LICENCIA ================= -->
+  <div class="modal-backdrop" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3 id="checkoutTitle">Solicitar Licencia SaaS</h3>
+          <p class="muted tiny">Tu solicitud llegará al Panel Admin para emitir tu serial HMAC-SHA256.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeCheckoutModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <form id="checkoutForm">
+        <div class="form-group">
+          <label for="reqPlan">Plan seleccionado</label>
+          <select id="reqPlan" class="select" required>
+            <option value="mensual">Plan Mensual (30 días) — $39.900 COP</option>
+            <option value="trimestral" selected>Plan Trimestral (90 días) — $99.900 COP (Ahorra 17%)</option>
+            <option value="anual">Plan Anual (365 días) — $349.000 COP (Ahorra 27%)</option>
+          </select>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="reqBusiness">Nombre de tu negocio *</label>
+            <input id="reqBusiness" class="input" type="text" placeholder="Ej: Tienda Don Pepe" required />
+          </div>
+          <div class="form-group">
+            <label for="reqOwner">Tu nombre completo *</label>
+            <input id="reqOwner" class="input" type="text" placeholder="Ej: Camilo Torres" required />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="reqEmail">Correo electrónico *</label>
+            <input id="reqEmail" class="input" type="email" placeholder="correo@tunegocio.com" required />
+          </div>
+          <div class="form-group">
+            <label for="reqWhatsapp">WhatsApp *</label>
+            <input id="reqWhatsapp" class="input" type="tel" placeholder="Ej: 3001234567" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reqNit">NIT o Cédula (opcional)</label>
+          <input id="reqNit" class="input" type="text" placeholder="Ej: 901.234.567-8" />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="reqConsent" required />
+          <span>
+            Autorizo el tratamiento de mis datos personales conforme a la
+            <a href="legal.html?tab=privacidad" target="_blank">Política de Privacidad (Ley 1581 de 2012)</a>
+            y acepto los <a href="legal.html?tab=terminos" target="_blank">Términos y Condiciones</a>.
+          </span>
+        </label>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" id="cancelCheckoutBtn">Cancelar</button>
+          <button type="submit" class="btn btn-primary">🚀 Enviar solicitud</button>
+        </div>
+      </form>
+
+      <div id="checkoutSuccess" style="display:none;text-align:center;padding:12px 0;">
+        <div style="font-size:42px;margin-bottom:10px;">🎉</div>
+        <h3 style="margin-bottom:8px;">¡Solicitud registrada con éxito!</h3>
+        <p class="muted small" style="margin-bottom:18px;">
+          Tu solicitud ya está visible en el <strong>Panel Admin SaaS</strong>. Puedes enviar el comprobante por WhatsApp para recibir tu serial al instante.
+        </p>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <a id="whatsappOrderBtn" href="#" target="_blank" rel="noopener" class="btn btn-success btn-block">
+            💬 Enviar pedido por WhatsApp
+          </a>
+          <a href="admin.html" class="btn btn-secondary btn-block">
+            🔐 Ver solicitud en el Panel Admin
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BANNER DE COOKIES (SIC COLOMBIA) ================= -->
+  <div class="cookie-banner" id="cookieBanner" role="region" aria-label="Aviso de cookies">
+    <div>
+      <strong style="font-size:14px;">🍪 Uso de Cookies y Almacenamiento Local</strong>
+      <p class="muted tiny" style="margin-top:4px;">
+        Usamos almacenamiento esencial (<code>localStorage</code> / <code>IndexedDB</code>) para el funcionamiento offline-first y recordar tus preferencias, conforme a la Ley 1581 de 2012 y la Guía de la SIC.
+        <a href="legal.html?tab=cookies" class="text-primary" style="text-decoration:underline;font-weight:700;">Ver Política de Cookies</a>.
+      </p>
+    </div>
+    <div style="display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap;">
+      <button type="button" class="btn btn-secondary btn-sm" id="cookieEssentialBtn">Solo esenciales</button>
+      <button type="button" class="btn btn-primary btn-sm" id="cookieAcceptBtn">Aceptar todas</button>
+    </div>
+  </div>
+
+  <script src="js/license-engine.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

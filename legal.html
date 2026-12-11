@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Centro Legal (Colombia) — Tu Cajita Facturadora SaaS</title>
+  <meta name="description" content="Marco legal completo de Tu Cajita Facturadora SaaS en Colombia: Política de Privacidad (Ley 1581 de 2012), Términos y Condiciones, Aviso Tributario DIAN, Cookies y Derecho de Retracto." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="navbar no-print">
+    <div class="container navbar-inner">
+      <a href="index.html" class="brand">
+        <img src="assets/favicon.svg" alt="Tu Cajita Facturadora" class="brand-icon" />
+        <span>
+          Tu Cajita Facturadora
+          <span class="brand-sub">Centro Legal · Colombia</span>
+        </span>
+      </a>
+
+      <div class="nav-actions">
+        <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Cambiar tema">🌙</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">🖨️ Imprimir / PDF</button>
+        <a href="index.html" class="btn btn-primary btn-sm">← Volver al inicio</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="legal-layout">
+      <!-- Navegación lateral -->
+      <aside class="legal-nav no-print" aria-label="Documentos legales">
+        <button type="button" class="legal-tab-btn active" data-legal-tab="privacidad">🔒 Privacidad y Habeas Data</button>
+        <button type="button" class="legal-tab-btn" data-legal-tab="terminos">📜 Términos y Condiciones SaaS</button>
+        <button type="button" class="legal-tab-btn" data-legal-tab="dian">🧾 Aviso Tributario (DIAN)</button>
+        <button type="button" class="legal-tab-btn" data-legal-tab="cookies">🍪 Cookies y Almacenamiento</button>
+        <button type="button" class="legal-tab-btn" data-legal-tab="reembolsos">⚖️ Retracto, SLA y PQR</button>
+      </aside>
+
+      <!-- Contenido legal -->
+      <article class="legal-doc">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-bottom:18px;border-bottom:1px solid var(--border);margin-bottom:24px;">
+          <div>
+            <span class="badge badge-primary">Marco Legal — República de Colombia</span>
+            <p class="muted tiny" style="margin-top:6px;">
+              Tu Cajita Facturadora SaaS · Última actualización: diciembre de 2026
+            </p>
+          </div>
+          <span class="badge badge-success">Vigente</span>
+        </div>
+
+        <!-- TAB 1: PRIVACIDAD -->
+        <section class="legal-panel active" id="panel-privacidad">
+          <h2>Política de Tratamiento de Datos Personales (Habeas Data)</h2>
+          <p>
+            En cumplimiento de la <strong>Ley Estatutaria 1581 de 2012</strong>, el <strong>Decreto Reglamentario 1377 de 2013</strong>,
+            el <strong>Decreto Único Reglamentario 1074 de 2015</strong> y las directrices de la
+            <strong>Superintendencia de Industria y Comercio (SIC)</strong> de la República de Colombia, se informa a los usuarios,
+            clientes comerciales y titulares de datos personales las condiciones bajo las cuales se recopilan, almacenan, usan y protegen sus datos.
+          </p>
+
+          <h3>1. Identificación y Roles en el Tratamiento</h3>
+          <p>
+            <strong>Tu Cajita Facturadora</strong> opera como plataforma tecnológica Software como Servicio (SaaS) de punto de venta (POS),
+            inventario y administración comercial. Cuando un comercio o persona natural adquiere una licencia y registra su negocio:
+          </p>
+          <ul>
+            <li><strong>El Comercio Cliente</strong> actúa como <strong>Responsable del Tratamiento</strong> respecto de los datos personales de sus propios clientes, proveedores y empleados registrados en el POS.</li>
+            <li><strong>Tu Cajita Facturadora</strong> actúa como <strong>Encargada del Tratamiento</strong> en la infraestructura tecnológica en la nube y como Responsable únicamente frente a los datos de facturación, soporte y licenciamiento del titular de la cuenta SaaS.</li>
+          </ul>
+
+          <h3>2. Datos Personales Recopilados</h3>
+          <ul>
+            <li><strong>Datos de registro y licenciamiento:</strong> nombre completo, correo electrónico, número de WhatsApp/teléfono, credenciales cifradas y serial de licencia.</li>
+            <li><strong>Datos del comercio:</strong> nombre comercial o razón social, NIT o documento tributario, dirección, configuración de caja y roles de cajeros.</li>
+            <li><strong>Datos operativos del POS:</strong> catálogo de productos, historial de ventas, arqueos de caja, gastos, cuentas por cobrar/pagar (fiados) y nómina interna.</li>
+          </ul>
+
+          <h3>3. Finalidades del Tratamiento</h3>
+          <ul>
+            <li>Gestionar la emisión, activación, verificación y renovación de licencias SaaS por serial HMAC-SHA256.</li>
+            <li>Garantizar el aislamiento seguro multi-tenant de cada negocio mediante Row Level Security (RLS) en Supabase.</li>
+            <li>Prestar la continuidad del servicio híbrido (respaldo local offline-first en IndexedDB y sincronización en la nube).</li>
+            <li>Atender solicitudes de soporte técnico, PQR, facturación del servicio SaaS y requerimientos de autoridades competentes en Colombia.</li>
+          </ul>
+
+          <h3>4. Derechos de los Titulares (Derechos ARCO)</h3>
+          <p>Conforme al artículo 8 de la Ley 1581 de 2012, todo titular tiene derecho a:</p>
+          <ul>
+            <li><strong>Conocer, actualizar y rectificar</strong> sus datos personales frente al Responsable o Encargado.</li>
+            <li><strong>Solicitar prueba de la autorización</strong> otorgada para el tratamiento de sus datos.</li>
+            <li><strong>Ser informado</strong> previa solicitud, respecto del uso que se le ha dado a sus datos personales.</li>
+            <li><strong>Presentar quejas ante la SIC</strong> por infracciones a la ley, una vez agotado el trámite de consulta o reclamo directo.</li>
+            <li><strong>Revocar la autorización y/o solicitar la supresión</strong> del dato cuando no exista deber legal o contractual de conservarlo.</li>
+            <li><strong>Acceder de forma gratuita</strong> a sus datos personales objeto de tratamiento.</li>
+          </ul>
+
+          <h3>5. Seguridad, Transferencia y Plazos Legales de Atención</h3>
+          <p>
+            Toda comunicación viaja cifrada mediante TLS/HTTPS y los datos en la nube cuentan con políticas de aislamiento por negocio (RLS).
+            Conforme a los artículos 14 y 15 de la Ley 1581 de 2012, las <strong>consultas</strong> serán atendidas en un término máximo de
+            <strong>diez (10) días hábiles</strong> y los <strong>reclamos</strong> en un término máximo de <strong>quince (15) días hábiles</strong>
+            a través del correo <strong>soporte@tucajitafacturadora.com</strong>.
+          </p>
+        </section>
+
+        <!-- TAB 2: TÉRMINOS -->
+        <section class="legal-panel" id="panel-terminos">
+          <h2>Términos y Condiciones de Uso del Servicio SaaS</h2>
+          <p>
+            El acceso, suscripción y uso de <strong>Tu Cajita Facturadora</strong> se rige por las leyes de la República de Colombia,
+            en especial el <strong>Código de Comercio</strong>, la <strong>Ley 527 de 1999</strong> (mensajes de datos y comercio electrónico)
+            y la <strong>Ley 1480 de 2011</strong> (Estatuto del Consumidor).
+          </p>
+
+          <h3>1. Objeto del Servicio SaaS</h3>
+          <p>
+            Se concede al usuario una licencia de uso no exclusiva, intransferible y temporal (30, 90 o 365 días según el plan contratado)
+            para acceder y operar la plataforma web y PWA de punto de venta (POS), inventario, cierre de caja, contabilidad simple,
+            deudas/fiados y nómina interna.
+          </p>
+
+          <h3>2. Licenciamiento por Serial y Renovación</h3>
+          <ul>
+            <li>La activación del plan pago se realiza mediante un serial criptográfico único firmado con HMAC-SHA256 (<code class="small">CAJITA-XXD-...</code>) o renovación directa en la nube.</li>
+            <li>Cada serial es de uso único por negocio; queda prohibida su reventa, ingeniería inversa o intento de manipulación del reloj del dispositivo para extender la vigencia.</li>
+            <li>Al vencer el período contratado, el acceso operativo se suspende temporalmente hasta su renovación <strong>sin eliminar las ventas, inventario ni historial</strong> del comercio.</li>
+          </ul>
+
+          <h3>3. Modo Demo 24 Horas</h3>
+          <p>
+            El Modo Demo permite evaluar la interfaz durante 24 horas de forma gratuita sin crear cuenta. Sus datos residen únicamente
+            en el almacenamiento local del navegador (<code>localStorage</code>) y no cuentan con sincronización ni respaldo en la nube.
+          </p>
+
+          <h3>4. Responsabilidades del Usuario</h3>
+          <ul>
+            <li>Custodiar sus credenciales de administrador y asignar adecuadamente los roles de vendedor/cajero.</li>
+            <li>Realizar respaldos periódicos en JSON/CSV desde la sección de Configuración cuando trabaje mayoritariamente sin conexión.</li>
+            <li>Abstenerse de usar la plataforma para actividades ilícitas, fraude, evasión fiscal o suplantación de identidad.</li>
+          </ul>
+
+          <h3>5. Propiedad Intelectual y Limitación de Responsabilidad</h3>
+          <p>
+            El código fuente, diseño, marca, interfaces y documentación pertenecen a Tu Cajita Facturadora. El comercio conserva el 100%
+            de la propiedad sobre sus datos comerciales y puede exportarlos en cualquier momento. La plataforma no responde por pérdida de
+            datos originada por borrado manual del almacenamiento local del navegador antes de sincronizar con la nube.
+          </p>
+        </section>
+
+        <!-- TAB 3: DIAN -->
+        <section class="legal-panel" id="panel-dian">
+          <h2>Aviso Tributario y Aclaración sobre Facturación Electrónica (DIAN)</h2>
+
+          <div class="legal-callout">
+            <strong>⚠️ Declaración Expresa (Resolución DIAN 000165 de 2023):</strong><br />
+            Los tickets, recibos y comprobantes generados por <strong>Tu Cajita Facturadora</strong> son documentos internos de control
+            administrativo de ventas, inventario y arqueo de caja. <strong>NO sustituyen una Factura Electrónica de Venta ni un
+            Documento Equivalente Electrónico POS validado ante la DIAN.</strong>
+          </div>
+
+          <h3>1. Alcance del Módulo de Comprobantes</h3>
+          <p>
+            La plataforma genera numeración consecutiva interna y referencias locales con fines de control operativo del punto de venta,
+            mientras no se encuentre conectada a un Proveedor Tecnológico autorizado o software propio habilitado ante la Dirección de
+            Impuestos y Aduanas Nacionales (DIAN).
+          </p>
+
+          <h3>2. Responsabilidad Fiscal del Comercio</h3>
+          <p>
+            Cada persona natural o jurídica que utilice Tu Cajita Facturadora es exclusivamente responsable de verificar si está obligada
+            a expedir Factura Electrónica de Venta o Documento Equivalente Electrónico POS conforme al Estatuto Tributario colombiano,
+            el Decreto 1625 de 2016 y la Resolución 000165 de 2023, así como de declarar y pagar sus impuestos (IVA, INC, Renta, ICA, Régimen Simple).
+          </p>
+
+          <h3>3. Reportes Contables Informativos</h3>
+          <p>
+            El módulo de contabilidad simple ("¿Gané o perdí?"), cálculo de ganancias y nómina por comisiones constituye una herramienta
+            de apoyo gerencial y <strong>no reemplaza la asesoría ni la certificación de un Contador Público titulado</strong> en Colombia.
+          </p>
+        </section>
+
+        <!-- TAB 4: COOKIES -->
+        <section class="legal-panel" id="panel-cookies">
+          <h2>Política de Cookies y Almacenamiento Local</h2>
+          <p>
+            En cumplimiento de la <strong>Ley 1581 de 2012</strong> y la <strong>Guía de la SIC sobre el uso de cookies y tecnologías similares</strong>,
+            detallamos las tecnologías de almacenamiento que utiliza tanto este portal web SaaS como la aplicación POS:
+          </p>
+
+          <h3>1. Almacenamiento Estrictamente Necesario (Esencial)</h3>
+          <ul>
+            <li><strong>IndexedDB (<code>cajita-pos-db</code>) y <code>localStorage</code>:</strong> permiten que la app POS opere 100% offline-first guardando productos, ventas, arqueos y respaldos automáticos de seguridad.</li>
+            <li><strong>Sesión de autenticación (<code>sessionStorage</code> / Supabase Auth):</strong> mantienen activa la sesión segura del administrador o cajero.</li>
+            <li><strong>Service Worker (<code>sw.js</code>):</strong> almacena los archivos estáticos de la PWA para carga instantánea sin internet.</li>
+            <li><strong>Preferencias de interfaz y consentimiento (<code>cajita_saas_cookie_consent_v1</code>, tema claro/oscuro):</strong> recuerdan tu elección de cookies y apariencia visual.</li>
+          </ul>
+
+          <h3>2. Cookies Publicitarias o de Terceros</h3>
+          <p>
+            Tu Cajita Facturadora <strong>no vende tus datos ni instala rastreadores publicitarios de terceros</strong>. Cualquier futura
+            herramienta de analítica opcional requerirá tu consentimiento previo, expreso e informado.
+          </p>
+
+          <h3>3. Control desde tu Navegador</h3>
+          <p>
+            Puedes administrar o eliminar el almacenamiento del sitio desde la configuración de Chrome, Edge, Safari o Firefox.
+            Ten presente que borrar los datos locales de la app POS sin haber sincronizado o descargado un respaldo JSON eliminará la información almacenada únicamente en ese dispositivo.
+          </p>
+        </section>
+
+        <!-- TAB 5: RETRACTOS / SLA / PQR -->
+        <section class="legal-panel" id="panel-reembolsos">
+          <h2>Derecho de Retracto, Política de Reembolsos, SLA y Canal PQR</h2>
+
+          <h3>1. Derecho de Retracto (Ley 1480 de 2011, Art. 47)</h3>
+          <p>
+            En contratos de prestación de servicios digitales celebrados a distancia en Colombia, el consumidor tiene derecho a retractarse
+            dentro de los <strong>cinco (5) días hábiles</strong> siguientes a la compra, siempre que la prestación del servicio no haya
+            comenzado con acuerdo expreso del consumidor y el serial de licencia no haya sido activado y consumido en producción.
+            En caso de proceder el retracto, la devolución del dinero se efectuará en un plazo máximo de treinta (30) días calendario
+            sin descuentos ni retenciones.
+          </p>
+
+          <h3>2. Política de Cancelación y Renovación</h3>
+          <ul>
+            <li>No existen cobros automáticos ocultos ni cláusulas de permanencia mínima: tú decides libremente si renuevas tu serial al finalizar tus 30, 90 o 365 días.</li>
+            <li>Antes de adquirir cualquier plan pago, ponemos a tu disposición la <strong>Demo gratuita de 24 horas</strong> para que evalúes la herramienta sin costo.</li>
+          </ul>
+
+          <h3>3. Acuerdo de Nivel de Servicio (SLA) y Continuidad</h3>
+          <p>
+            Nuestro objetivo de disponibilidad de la infraestructura en la nube es del <strong>99.5% mensual</strong>. Gracias a la arquitectura
+            offline-first, incluso ante interrupciones temporales de red o mantenimiento programado, tu punto de venta continúa facturando
+            localmente y sincroniza al restablecerse la conexión.
+          </p>
+
+          <h3>4. Canal de Peticiones, Quejas y Reclamos (PQR)</h3>
+          <p>
+            Para ejercer tus derechos como consumidor, reportar fallas técnicas o presentar una consulta o reclamo de Habeas Data,
+            escríbenos a <strong>soporte@tucajitafacturadora.com</strong> indicando tu nombre completo, nombre del negocio, correo registrado
+            y descripción del caso. Recibirás respuesta formal dentro de los términos legales vigentes en Colombia.
+          </p>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <script src="js/store.js"></script>
+  <script>
+    (function () {
+      const SaaS = window.CajitaSaaS;
+      if (SaaS) {
+        SaaS.initTheme();
+        document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => SaaS.toggleTheme());
+        });
+      }
+
+      const validTabs = ['privacidad', 'terminos', 'dian', 'cookies', 'reembolsos'];
+      function activateTab(tabId) {
+        const target = validTabs.includes(tabId) ? tabId : 'privacidad';
+        document.querySelectorAll('.legal-tab-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.legalTab === target);
+        });
+        document.querySelectorAll('.legal-panel').forEach((panel) => {
+          panel.classList.toggle('active', panel.id === 'panel-' + target);
+        });
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', target);
+        window.history.replaceState({}, '', url);
+      }
+
+      document.querySelectorAll('.legal-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => activateTab(btn.dataset.legalTab));
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const hashTab = window.location.hash.replace('#', '');
+      activateTab(params.get('tab') || hashTab || 'privacidad');
+    })();
+  </script>
+</body>
+</html>
