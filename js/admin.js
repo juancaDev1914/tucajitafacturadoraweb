@@ -552,7 +552,7 @@
     const rows = (state.clients || []).map((c) => [
       c.businessName, c.ownerName, c.nit, c.email, c.whatsapp, c.planId, c.days, c.pricePaid, c.serial, c.expiresAt, SaaS.getClientStatus(c).label,
     ]);
-    const csv = [header, ...rows].map((r) => r.map((v) => SaaS.sanitizeCsvCell(v)).join(',')).join('\n');
+    const csv = '\uFEFF' + [header, ...rows].map((r) => r.map((v) => SaaS.sanitizeCsvCell(v)).join(',')).join('\n');
     downloadFile('clientes_cajita_saas.csv', csv, 'text/csv;charset=utf-8;');
     SaaS.showToast('CSV exportado de forma segura.', 'success');
   });
@@ -762,7 +762,9 @@
 
   document.getElementById('backupJsonBtn').addEventListener('click', () => {
     const safeBackup = SaaS.createSafeBackup(state);
-    downloadFile(`respaldo_cajita_saas_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(safeBackup, null, 2), 'application/json');
+    const now = new Date();
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    downloadFile(`respaldo_cajita_saas_${localDate}.json`, JSON.stringify(safeBackup, null, 2), 'application/json');
     SaaS.showToast('Respaldo JSON descargado (sin credenciales sensibles).', 'success');
   });
 
@@ -795,7 +797,9 @@
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 })();

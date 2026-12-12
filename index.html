@@ -21,7 +21,7 @@
         <img src="assets/favicon.svg" alt="Tu Cajita Facturadora" class="brand-icon" />
         <span>
           Tu Cajita Facturadora
-          <span class="brand-sub">POS + Inventario · v2.0.0</span>
+          <span class="brand-sub">POS + Inventario · v2.0.1</span>
         </span>
       </a>
 
@@ -51,7 +51,7 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <span class="badge badge-primary">⚡ v2.0.0 · Offline-First + Nube Supabase · PWA</span>
+          <span class="badge badge-primary">⚡ v2.0.1 · Offline-First + Nube Supabase · PWA</span>
           <h1>Controla tu caja, inventario y ganancias <span class="text-primary">incluso sin internet.</span></h1>
           <p class="lead">
             El punto de venta (POS) diseñado para tiendas, minimercados, cafeterías y emprendimientos en Colombia.
@@ -188,34 +188,34 @@
 
           <article class="card card-hover feature-card">
             <div class="feature-icon" aria-hidden="true">💰</div>
-            <h3>Arqueo y Cierre de Caja</h3>
-            <p>Abre con efectivo inicial y cierra sabiendo exactamente cuánto debe haber en el cajón.</p>
+            <h3>Arqueo, Cierre y Alcancía</h3>
+            <p>Abre con efectivo inicial y cierra sabiendo exactamente cuánto debe haber en el cajón y cuánto ahorrar.</p>
             <ul class="feature-list">
               <li>Descuenta cambios devueltos por pagos en transferencia</li>
-              <li>Registra retiros, ingresos extra y base del día siguiente</li>
-              <li>Ganancia neta de cada turno congelada en historial</li>
+              <li>Registra gastos diarios del cajón y base del día siguiente</li>
+              <li>Sugerencia automática de ahorro "Págate a ti primero" al cerrar</li>
             </ul>
           </article>
 
           <article class="card card-hover feature-card">
             <div class="feature-icon" aria-hidden="true">📒</div>
-            <h3>Contabilidad Simple y Fiados</h3>
-            <p>Resumen mensual "¿Gané o perdí?" en español claro, sin necesidad de ser contador.</p>
+            <h3>Contabilidad Simple, Fiados y Metas</h3>
+            <p>Resumen mensual "¿Gané o perdí?" en español claro, con reparto práctico de tu ganancia y alcancía por metas.</p>
             <ul class="feature-list">
-              <li>Gastos fijos (arriendo, luz, internet) copiables en 1 clic</li>
-              <li>Control de fiados y proveedores con abonos parciales</li>
-              <li>Alertas de vencimiento y gráfico de gastos</li>
+              <li>Gastos fijos copiables en 1 clic, gastos diarios y reposición</li>
+              <li>Fiados y proveedores con abonos parciales y cobro por WhatsApp</li>
+              <li>Alcancía con metas de ahorro, ritmo diario y alertas de vencimiento</li>
             </ul>
           </article>
 
           <article class="card card-hover feature-card">
             <div class="feature-icon" aria-hidden="true">📈</div>
-            <h3>Reportes y Dashboard</h3>
-            <p>Toma decisiones con números reales: ventas, costos congelados y utilidad real por producto.</p>
+            <h3>Reportes, Crecimiento y Dashboard</h3>
+            <p>Toma decisiones con números reales: punto de equilibrio, meta diaria y detector automático de oportunidades.</p>
             <ul class="feature-list">
-              <li>Vistas semanales, mensuales y trimestrales</li>
-              <li>Top productos y distribución por medio de pago</li>
-              <li>Exportación directa a CSV para Excel</li>
+              <li>Semáforo de gastos fijos y meta diaria de ventas con rachas</li>
+              <li>Detector de fugas: productos estrella, baja rotación y márgenes</li>
+              <li>Vistas semanales, mensuales, trimestrales y exportación a CSV</li>
             </ul>
           </article>
 
@@ -226,7 +226,7 @@
             <ul class="feature-list">
               <li>Roles separados: Administrador y Vendedor/Cajero</li>
               <li>Nómina diaria, semanal, quincenal o mensual prorrateada</li>
-              <li>Cálculo automático de comisiones sobre ventas</li>
+              <li>Comisiones automáticas, auxilios y deducciones fijas</li>
             </ul>
           </article>
         </div>
@@ -572,16 +572,13 @@
 
       <div id="checkoutSuccess" class="checkout-success">
         <div class="checkout-success-icon" aria-hidden="true">🎉</div>
-        <h3>¡Solicitud registrada con éxito!</h3>
+        <h3>¡Solicitud lista para enviar!</h3>
         <p class="muted small">
-          Tu solicitud ya está visible en el <strong>Panel Admin SaaS</strong>. Puedes enviar el comprobante por WhatsApp para recibir tu serial al instante.
+          Haz clic en el botón de WhatsApp para enviarnos tu pedido y recibir tu serial <strong>HMAC-SHA256</strong> al instante tras confirmar tu pago.
         </p>
         <div class="checkout-success-actions">
           <a id="whatsappOrderBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-block">
             💬 Enviar pedido por WhatsApp
-          </a>
-          <a href="admin.html" class="btn btn-secondary btn-block">
-            🔐 Ver solicitud en el Panel Admin
           </a>
         </div>
       </div>
