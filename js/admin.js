@@ -392,9 +392,43 @@
   const clientSearch = document.getElementById('clientSearch');
   const clientFilter = document.getElementById('clientFilter');
   clientSearch.addEventListener('input', renderClients);
-  clientFilter.addEventListener('change', renderClients);
+  clientFilter.addEventListener('change', () => {
+    syncFilterPills();
+    renderClients();
+  });
+
+  function syncFilterPills() {
+    const val = clientFilter.value;
+    document.querySelectorAll('#clientFilterPills [data-pill-filter]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.pillFilter === val);
+    });
+  }
+
+  document.querySelectorAll('#clientFilterPills [data-pill-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      clientFilter.value = btn.dataset.pillFilter;
+      syncFilterPills();
+      renderClients();
+    });
+  });
+
+  function updateClientPillCounts() {
+    const counts = { all: 0, active: 0, expiring: 0, expired: 0, suspended: 0 };
+    (state.clients || []).forEach((c) => {
+      counts.all += 1;
+      const code = SaaS.getClientStatus(c).code;
+      if (counts[code] !== undefined) counts[code] += 1;
+    });
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('pillCountAll', counts.all);
+    set('pillCountActive', counts.active);
+    set('pillCountExpiring', counts.expiring);
+    set('pillCountExpired', counts.expired);
+    set('pillCountSuspended', counts.suspended);
+  }
 
   function renderClients() {
+    updateClientPillCounts();
     const tbody = document.getElementById('clientsTableBody');
     const q = (clientSearch.value || '').trim().toLowerCase();
     const filter = clientFilter.value;
@@ -429,14 +463,16 @@
         <tr>
           <td><strong>${SaaS.escapeHtml(c.businessName)}</strong><div class="tiny muted">NIT: ${SaaS.escapeHtml(c.nit || '—')}</div></td>
           <td class="tiny"><strong>${SaaS.escapeHtml(c.ownerName)}</strong><br/>${SaaS.escapeHtml(c.email)}</td>
-          <td class="tiny"><strong>${SaaS.escapeHtml(String(Number(c.days) || 0))}d</strong><br/>${SaaS.escapeHtml(SaaS.formatCOP(c.pricePaid))}</td>
-          <td class="mono tiny">${safeSerial}</td>
-          <td class="tiny">${SaaS.escapeHtml(SaaS.formatDate(c.expiresAt))}</td>
-          <td><span class="badge ${SaaS.escapeHtml(st.badge)}">${SaaS.escapeHtml(st.label)}</span></td>
-          <td>
+          <td class="tiny nowrap"><strong>${SaaS.escapeHtml(String(Number(c.days) || 0))}d</strong><br/>${SaaS.escapeHtml(SaaS.formatCOP(c.pricePaid))}</td>
+          <td class="nowrap">
+            <button type="button" class="serial-chip" data-act-copy="${safeSerial}" title="Clic para copiar serial">${safeSerial}</button>
+          </td>
+          <td class="tiny nowrap">${SaaS.escapeHtml(SaaS.formatDate(c.expiresAt))}</td>
+          <td class="nowrap"><span class="badge ${SaaS.escapeHtml(st.badge)}">${SaaS.escapeHtml(st.label)}</span></td>
+          <td class="nowrap">
             <div class="table-actions">
               <button type="button" class="btn btn-primary btn-xs" data-act-renew="${safeId}" title="Renovar licencia">⚡</button>
-              <button type="button" class="btn btn-secondary btn-xs" data-act-copy="${safeSerial}" title="Copiar serial">📋</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-act-edit="${safeId}" title="Editar cliente">✏️</button>
               <a class="btn btn-success btn-xs" href="${SaaS.escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer" title="Enviar por WhatsApp">💬</a>
               <button type="button" class="btn btn-secondary btn-xs" data-act-toggle="${safeId}" title="Suspender / Activar">${c.status === 'suspended' ? '▶️' : '🚫'}</button>
               <button type="button" class="btn btn-danger btn-xs" data-act-del="${safeId}" title="Eliminar">🗑️</button>
@@ -447,6 +483,7 @@
       .join('');
 
     tbody.querySelectorAll('[data-act-renew]').forEach((b) => b.addEventListener('click', () => renewClient(b.dataset.actRenew)));
+    tbody.querySelectorAll('[data-act-edit]').forEach((b) => b.addEventListener('click', () => openEditClient(b.dataset.actEdit)));
     tbody.querySelectorAll('[data-act-copy]').forEach((b) => b.addEventListener('click', () => {
       copyText(b.dataset.actCopy);
       SaaS.showToast('Serial copiado al portapapeles.', 'info');
@@ -455,25 +492,104 @@
     tbody.querySelectorAll('[data-act-del]').forEach((b) => b.addEventListener('click', () => deleteClient(b.dataset.actDel)));
   }
 
+  // Modal Renovar Licencia (reemplaza prompt() nativo)
+  const renewModal = document.getElementById('renewModal');
+  const renewForm = document.getElementById('renewForm');
+  const renewDaysInput = document.getElementById('renewDaysInput');
+  function closeRenewModal() {
+    if (renewModal) renewModal.classList.remove('open');
+  }
+  document.getElementById('closeRenewModal')?.addEventListener('click', closeRenewModal);
+  document.getElementById('cancelRenewModal')?.addEventListener('click', closeRenewModal);
+  renewModal?.addEventListener('click', (e) => { if (e.target === renewModal) closeRenewModal(); });
+
+  document.querySelectorAll('#renewPresets [data-renew-days]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const d = btn.dataset.renewDays;
+      if (renewDaysInput) renewDaysInput.value = d;
+      document.querySelectorAll('#renewPresets [data-renew-days]').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
+
   function renewClient(clientId) {
-    const secret = requireLicenseSecret();
-    if (!secret) return;
+    const c = state.clients.find((x) => x.id === clientId);
+    if (!c || !renewModal) return;
+    document.getElementById('renewClientId').value = c.id;
+    document.getElementById('renewClientLabel').textContent = `Renovar licencia de "${c.businessName}" (actual: ${c.days || 30}d).`;
+    const defDays = String(c.days || 30);
+    if (renewDaysInput) renewDaysInput.value = defDays;
+    document.querySelectorAll('#renewPresets [data-renew-days]').forEach((b) => b.classList.toggle('active', b.dataset.renewDays === defDays));
+    renewModal.classList.add('open');
+  }
+
+  renewForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const clientId = document.getElementById('renewClientId').value;
     const c = state.clients.find((x) => x.id === clientId);
     if (!c) return;
-    const daysStr = prompt(`¿Cuántos días deseas renovar para "${c.businessName}"? (Ej: 30, 90, 365)`, String(c.days || 30));
-    if (!daysStr) return;
-    const days = Math.max(1, Math.min(365, parseInt(daysStr, 10) || 30));
-    const newSerial = Lic.generateSerial(days, secret);
+    const days = Math.max(1, Math.min(365, parseInt(renewDaysInput?.value || '30', 10) || 30));
+    let newSerial = '';
+    if (getSbJwt() && getSbAnonKey()) {
+      try {
+        const res = await callManageLicenses({ action: 'generate_serial', days });
+        newSerial = res.serial || '';
+      } catch (err) {
+        SaaS.showToast(`Error en servidor: ${err.message}`, 'danger');
+        return;
+      }
+    } else {
+      const secret = requireLicenseSecret();
+      if (!secret) return;
+      newSerial = Lic.generateSerial(days, secret);
+    }
     const baseTime = Math.max(Date.now(), new Date(c.expiresAt).getTime());
     c.serial = newSerial;
     c.days = days;
     c.status = 'active';
     c.expiresAt = new Date(baseTime + days * 24 * 60 * 60 * 1000).toISOString();
     SaaS.saveState(state);
+    closeRenewModal();
     renderAll();
     copyText(newSerial);
     SaaS.showToast(`⚡ Renovada +${days} días. Nuevo serial copiado.`, 'success');
+  });
+
+  // Modal Editar Cliente
+  const editModal = document.getElementById('editClientModal');
+  const editForm = document.getElementById('editClientForm');
+  function closeEditClientModal() {
+    if (editModal) editModal.classList.remove('open');
   }
+  document.getElementById('closeEditClientModal')?.addEventListener('click', closeEditClientModal);
+  document.getElementById('cancelEditClientModal')?.addEventListener('click', closeEditClientModal);
+  editModal?.addEventListener('click', (e) => { if (e.target === editModal) closeEditClientModal(); });
+
+  function openEditClient(clientId) {
+    const c = state.clients.find((x) => x.id === clientId);
+    if (!c || !editModal) return;
+    document.getElementById('ecId').value = c.id;
+    document.getElementById('ecBusiness').value = c.businessName || '';
+    document.getElementById('ecOwner').value = c.ownerName || '';
+    document.getElementById('ecEmail').value = c.email || '';
+    document.getElementById('ecWhatsapp').value = c.whatsapp || '';
+    document.getElementById('ecNit').value = c.nit || '';
+    editModal.classList.add('open');
+  }
+
+  editForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const c = state.clients.find((x) => x.id === document.getElementById('ecId').value);
+    if (!c) return;
+    c.businessName = document.getElementById('ecBusiness').value.trim().slice(0, 120);
+    c.ownerName = document.getElementById('ecOwner').value.trim().slice(0, 120);
+    c.email = document.getElementById('ecEmail').value.trim().slice(0, 160);
+    c.whatsapp = document.getElementById('ecWhatsapp').value.trim().slice(0, 24);
+    c.nit = document.getElementById('ecNit').value.trim().slice(0, 32) || 'No registrado';
+    SaaS.saveState(state);
+    closeEditClientModal();
+    renderAll();
+    SaaS.showToast('Datos del cliente actualizados.', 'success');
+  });
 
   function toggleSuspendClient(clientId) {
     const c = state.clients.find((x) => x.id === clientId);

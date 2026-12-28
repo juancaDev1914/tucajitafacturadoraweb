@@ -64,7 +64,7 @@
         <img src="assets/favicon.svg" alt="Logo" class="brand-icon" />
         <div>
           <h1>Cajita SaaS Admin</h1>
-          <p>Licencias &amp; Clientes v2.0</p>
+          <p>Licencias &amp; Clientes v2.1</p>
         </div>
       </div>
 
@@ -153,6 +153,14 @@
 
       <!-- ===== VISTA 2: SOLICITUDES ===== -->
       <section class="admin-view" id="view-requests">
+        <div class="filter-pills" id="clientFilterPills" role="tablist" aria-label="Filtrar por estado">
+          <button type="button" class="filter-pill active" data-pill-filter="all">Todos <span class="pill-num" id="pillCountAll">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="active">🟢 Vigentes <span class="pill-num" id="pillCountActive">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="expiring">🟡 Por vencer <span class="pill-num" id="pillCountExpiring">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="expired">🔴 Vencidas <span class="pill-num" id="pillCountExpired">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="suspended">⚪ Suspendidas <span class="pill-num" id="pillCountSuspended">0</span></button>
+        </div>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -184,6 +192,14 @@
             </select>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="exportCsvBtn">📥 Exportar CSV</button>
+        </div>
+
+        <div class="filter-pills" id="clientFilterPills" role="tablist" aria-label="Filtrar por estado">
+          <button type="button" class="filter-pill active" data-pill-filter="all">Todos <span class="pill-num" id="pillCountAll">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="active">🟢 Vigentes <span class="pill-num" id="pillCountActive">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="expiring">🟡 Por vencer <span class="pill-num" id="pillCountExpiring">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="expired">🔴 Vencidas <span class="pill-num" id="pillCountExpired">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="suspended">⚪ Suspendidas <span class="pill-num" id="pillCountSuspended">0</span></button>
         </div>
 
         <div class="table-wrap">
@@ -329,6 +345,14 @@
           <p id="sbAuthStatus" class="muted tiny" style="margin-top:10px;"></p>
         </div>
 
+        <div class="filter-pills" id="clientFilterPills" role="tablist" aria-label="Filtrar por estado">
+          <button type="button" class="filter-pill active" data-pill-filter="all">Todos <span class="pill-num" id="pillCountAll">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="active">🟢 Vigentes <span class="pill-num" id="pillCountActive">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="expiring">🟡 Por vencer <span class="pill-num" id="pillCountExpiring">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="expired">🔴 Vencidas <span class="pill-num" id="pillCountExpired">0</span></button>
+          <button type="button" class="filter-pill" data-pill-filter="suspended">⚪ Suspendidas <span class="pill-num" id="pillCountSuspended">0</span></button>
+        </div>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -441,6 +465,75 @@
         <div class="modal-actions" style="margin-top:8px;">
           <button type="button" class="btn btn-secondary" id="cancelNewClientBtn">Cancelar</button>
           <button type="submit" class="btn btn-primary">⚡ Crear y generar serial</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL RENOVAR LICENCIA ================= -->
+  <div class="modal-backdrop" id="renewModal" role="dialog" aria-modal="true" aria-labelledby="renewModalTitle">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 id="renewModalTitle">⚡ Renovar Licencia</h3>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeRenewModal" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="renewForm">
+        <input type="hidden" id="renewClientId" />
+        <p class="muted small" id="renewClientLabel" style="margin-bottom:14px;"></p>
+        <div class="renew-presets" id="renewPresets">
+          <button type="button" class="renew-preset-btn" data-renew-days="30">+30d</button>
+          <button type="button" class="renew-preset-btn active" data-renew-days="90">+90d</button>
+          <button type="button" class="renew-preset-btn" data-renew-days="180">+180d</button>
+          <button type="button" class="renew-preset-btn" data-renew-days="365">+365d</button>
+        </div>
+        <div class="form-group">
+          <label for="renewDaysInput">Días exactos a sumar (1–365)</label>
+          <input id="renewDaysInput" class="input" type="number" min="1" max="365" value="90" required />
+        </div>
+        <div class="modal-actions" style="margin-top:8px;">
+          <button type="button" class="btn btn-secondary" id="cancelRenewModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">⚡ Emitir renovación</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL EDITAR CLIENTE ================= -->
+  <div class="modal-backdrop" id="editClientModal" role="dialog" aria-modal="true" aria-labelledby="editClientTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="editClientTitle">✏️ Editar Cliente</h3>
+        <button type="button" class="btn btn-ghost btn-icon" id="closeEditClientModal" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="editClientForm">
+        <input type="hidden" id="ecId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="ecBusiness">Nombre del negocio *</label>
+            <input id="ecBusiness" class="input" maxlength="120" required />
+          </div>
+          <div class="form-group">
+            <label for="ecOwner">Nombre del titular *</label>
+            <input id="ecOwner" class="input" maxlength="120" required />
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="ecEmail">Correo *</label>
+            <input id="ecEmail" class="input" type="email" maxlength="160" required />
+          </div>
+          <div class="form-group">
+            <label for="ecWhatsapp">WhatsApp *</label>
+            <input id="ecWhatsapp" class="input" maxlength="20" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="ecNit">NIT / Cédula</label>
+          <input id="ecNit" class="input" maxlength="32" />
+        </div>
+        <div class="modal-actions" style="margin-top:8px;">
+          <button type="button" class="btn btn-secondary" id="cancelEditClientModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">💾 Guardar cambios</button>
         </div>
       </form>
     </div>
