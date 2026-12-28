@@ -12,12 +12,19 @@
 
   const SESSION_KEY = 'cajita_saas_admin_auth';
   const SB_SESSION_KEY = 'cajita_saas_sb_key_session';
+  const DEFAULT_SB_URL = 'https://buakvkujydoztdttdjtp.supabase.co';
+  const SB_ANON_KEY_STORAGE = 'cajita_saas_sb_anon_key';
+  const SB_JWT_SESSION_KEY = 'cajita_saas_sb_jwt_session';
+  const SB_EMAIL_SESSION_KEY = 'cajita_saas_sb_email_session';
   const MAX_LOGIN_ATTEMPTS = 5;
   const LOCKOUT_MS = 60 * 1000;
 
   let failedAttempts = 0;
   let lockoutUntil = 0;
   let state = SaaS.loadState();
+
+  const clientSearch = document.getElementById('clientSearch');
+  const clientFilter = document.getElementById('clientFilter');
 
   SaaS.initTheme();
   document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
@@ -77,9 +84,6 @@
   }
 
   updateLoginUI();
-  if (sessionStorage.getItem(SESSION_KEY) === '1' && !isSetupMode()) {
-    showApp();
-  }
 
   loginForm.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -389,10 +393,8 @@
   }
 
   // ================= CLIENTES =================
-  const clientSearch = document.getElementById('clientSearch');
-  const clientFilter = document.getElementById('clientFilter');
-  clientSearch.addEventListener('input', renderClients);
-  clientFilter.addEventListener('change', () => {
+  clientSearch?.addEventListener('input', renderClients);
+  clientFilter?.addEventListener('change', () => {
     syncFilterPills();
     renderClients();
   });
@@ -782,11 +784,6 @@
   });
 
   // ================= SUPABASE CLOUD (EDGE FUNCTION SEGURA: manage-licenses) =================
-  const DEFAULT_SB_URL = 'https://buakvkujydoztdttdjtp.supabase.co';
-  const SB_ANON_KEY_STORAGE = 'cajita_saas_sb_anon_key';
-  const SB_JWT_SESSION_KEY = 'cajita_saas_sb_jwt_session';
-  const SB_EMAIL_SESSION_KEY = 'cajita_saas_sb_email_session';
-
   function getSbUrl() {
     return (document.getElementById('sbUrl')?.value || state.settings.supabaseUrl || DEFAULT_SB_URL).trim().replace(/\/+$/, '');
   }
@@ -1080,5 +1077,10 @@
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // Iniciar sesión automáticamente solo después de inicializar constantes y listeners
+  if (sessionStorage.getItem(SESSION_KEY) === '1' && !isSetupMode()) {
+    showApp();
   }
 })();
