@@ -209,17 +209,20 @@
         <div class="admin-split-2">
           <div class="card">
             <h3 style="margin-bottom:8px;">🔑 Generar Serial HMAC-SHA256</h3>
-            <p class="muted small" style="margin-bottom:18px;">
-              100% compatible con <code>tu-cajita-facturadora.vercel.app</code> (validación offline y nube).
+            <p class="muted small" style="margin-bottom:14px;">
+              100% compatible con <code>tu-cajita-facturadora.vercel.app</code>. Si tienes sesión activa en <strong>Supabase Cloud</strong>, se firma en el servidor vía <code>manage-licenses</code> sin exponer claves en el navegador.
             </p>
+            <div id="genModeBadge" class="tiny" style="margin-bottom:14px;font-weight:700;color:#64748b;">
+              Modo: verificando conexión…
+            </div>
 
             <div class="form-grid">
               <div class="form-group">
                 <label for="genDays">Duración (días)</label>
                 <select id="genDays" class="select">
-                  <option value="30">30 días (Mensual)</option>
+                  <option value="30" selected>30 días (Mensual)</option>
                   <option value="60">60 días (Bimestral)</option>
-                  <option value="90" selected>90 días (Trimestral)</option>
+                  <option value="90">90 días (Trimestral)</option>
                   <option value="180">180 días (Semestral)</option>
                   <option value="365">365 días (Anual)</option>
                 </select>
@@ -230,9 +233,24 @@
               </div>
             </div>
 
-            <div class="form-group">
-              <label for="genBizName">Nombre del negocio (para mensaje WhatsApp)</label>
-              <input id="genBizName" class="input" type="text" maxlength="120" placeholder="Ej: Tienda La Bendición" />
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="genBizName">Nombre del negocio (para WhatsApp)</label>
+                <input id="genBizName" class="input" type="text" maxlength="120" placeholder="Ej: Tienda La Bendición" />
+              </div>
+              <div class="form-group">
+                <label for="genClientEmail">Correo del cliente (opcional)</label>
+                <input id="genClientEmail" class="input" type="email" maxlength="160" placeholder="cliente@correo.com" />
+              </div>
+            </div>
+
+            <div class="form-group" style="flex-direction:row;gap:16px;align-items:center;">
+              <label style="display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;cursor:pointer;">
+                <input type="radio" name="genKind" value="activacion" checked /> Activación nueva
+              </label>
+              <label style="display:flex;flex-direction:row;align-items:center;gap:6px;margin:0;cursor:pointer;">
+                <input type="radio" name="genKind" value="renovacion" /> Renovación
+              </label>
             </div>
 
             <button type="button" id="generateSerialBtn" class="btn btn-primary btn-block" style="margin-bottom:16px;">
@@ -255,7 +273,7 @@
           <div class="card">
             <h3 style="margin-bottom:8px;">✅ Verificar Serial</h3>
             <p class="muted small" style="margin-bottom:18px;">
-              Comprueba si un serial tiene formato válido, fecha real y firma criptográfica correcta.
+              Comprueba si un serial tiene formato válido, fecha real y firma criptográfica correcta (en el servidor si estás conectado a Supabase).
             </p>
             <div class="form-group">
               <label for="verifyInput">Pega el serial a verificar</label>
@@ -270,25 +288,45 @@
       <!-- ===== VISTA 5: SUPABASE CLOUD ===== -->
       <section class="admin-view" id="view-supabase">
         <div class="card" style="margin-bottom:20px;">
-          <h3 style="margin-bottom:6px;">☁️ Sincronización Directa con Supabase</h3>
+          <h3 style="margin-bottom:6px;">☁️ Sincronización Directa con Supabase (Edge Function segura)</h3>
           <p class="muted small" style="margin-bottom:16px;">
-            Conecta tu proyecto de Supabase (tabla <code>businesses</code>) para listar negocios en producción, activar/renovar licencias en la nube o suspender cuentas sin borrar datos.
-            Por seguridad, la <code>SERVICE_ROLE_KEY</code> se guarda <strong>únicamente en la sesión actual</strong> (<code>sessionStorage</code>) y se borra al cerrar la pestaña o sesión.
+            Inicia sesión con tu cuenta de administrador autorizada en Supabase (<code>public.license_admins</code>).
+            Ya <strong>no</strong> necesitas pegar la <code>SERVICE_ROLE_KEY</code> en el navegador: todas las renovaciones y revocaciones se ejecutan en el servidor vía <code>manage-licenses</code>.
           </p>
           <div class="form-grid">
             <div class="form-group">
               <label for="sbUrl">SUPABASE_URL (HTTPS)</label>
-              <input id="sbUrl" class="input" type="url" placeholder="https://tu-proyecto.supabase.co" />
+              <input id="sbUrl" class="input" type="url" value="https://buakvkujydoztdttdjtp.supabase.co" placeholder="https://tu-proyecto.supabase.co" />
             </div>
             <div class="form-group">
-              <label for="sbKey">SUPABASE_SERVICE_ROLE_KEY (solo sesión)</label>
-              <input id="sbKey" class="input" type="password" autocomplete="off" placeholder="eyJhbGciOi..." />
+              <label for="sbAnonKey">SUPABASE_ANON_KEY (pública)</label>
+              <input id="sbAnonKey" class="input" type="password" autocomplete="off" placeholder="eyJhbGciOi... (anon key)" />
             </div>
           </div>
-          <div class="table-actions">
-            <button type="button" id="saveSbBtn" class="btn btn-secondary btn-sm">💾 Guardar para esta sesión</button>
-            <button type="button" id="fetchSbBtn" class="btn btn-primary btn-sm">🔄 Cargar negocios desde Supabase</button>
+          <div class="form-grid" id="sbAuthFields">
+            <div class="form-group">
+              <label for="sbAuthEmail">Correo administrador Supabase</label>
+              <input id="sbAuthEmail" class="input" type="email" autocomplete="username" placeholder="juanvalencia191410@gmail.com" />
+            </div>
+            <div class="form-group">
+              <label for="sbAuthPassword">Contraseña Supabase</label>
+              <input id="sbAuthPassword" class="input" type="password" autocomplete="current-password" placeholder="••••••" />
+            </div>
           </div>
+          <div class="table-actions" style="flex-wrap:wrap;align-items:center;">
+            <button type="button" id="saveSbBtn" class="btn btn-secondary btn-sm">💾 Guardar URL y Anon Key</button>
+            <button type="button" id="sbSignInBtn" class="btn btn-success btn-sm">🔐 Conectar con mi cuenta</button>
+            <button type="button" id="sbSignOutBtn" class="btn btn-ghost btn-sm" style="display:none;">🚪 Cerrar sesión nube</button>
+            <button type="button" id="fetchSbBtn" class="btn btn-primary btn-sm">🔄 Cargar negocios</button>
+            <button type="button" id="sbRenewExpiredBtn" class="btn btn-warning btn-sm">♻️ Renovar vencidas</button>
+            <select id="sbRenewDays" class="select" style="width:auto;padding:6px 10px;">
+              <option value="30" selected>+30 días</option>
+              <option value="60">+60 días</option>
+              <option value="90">+90 días</option>
+              <option value="365">+365 días</option>
+            </select>
+          </div>
+          <p id="sbAuthStatus" class="muted tiny" style="margin-top:10px;"></p>
         </div>
 
         <div class="table-wrap">
@@ -296,16 +334,17 @@
             <thead>
               <tr>
                 <th>Negocio (Supabase)</th>
-                <th>ID</th>
+                <th>Teléfono</th>
                 <th>Serial Actual</th>
                 <th>Vencimiento</th>
+                <th>Estado</th>
                 <th>Acciones Nube</th>
               </tr>
             </thead>
             <tbody id="supabaseTableBody">
               <tr>
-                <td colspan="5" class="muted table-empty">
-                  Configura tu URL y Service Role Key arriba y haz clic en <strong>Cargar negocios desde Supabase</strong>.
+                <td colspan="6" class="muted table-empty">
+                  Ingresa tu <strong>SUPABASE_ANON_KEY</strong>, inicia sesión con tu correo autorizado y haz clic en <strong>Cargar negocios</strong>.
                 </td>
               </tr>
             </tbody>

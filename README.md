@@ -1,6 +1,14 @@
-# Tu Cajita Facturadora — Portal Web SaaS, Legal & Admin
+# Tu Cajita Facturadora — Portal Web SaaS, Legal & Admin (v2.1.0)
 
-Portal web comercial, centro legal (Colombia) y consola de administración SaaS para **Tu Cajita Facturadora**, un sistema Punto de Venta (POS) **offline-first** con inventario, arqueo de caja, contabilidad simple, fiados y nómina.
+Portal web comercial, centro legal (Colombia) y consola de administración SaaS para **Tu Cajita Facturadora**, un sistema Punto de Venta (POS) **offline-first** optimizado para redes **3G** con inventario, arqueo de caja, contabilidad simple, fiados y nómina.
+
+---
+
+## Novedades (v2.1.0 — 2026-12-21)
+
+- **Sincronización con la app v2.1.0:** actualización de versión en barra superior y hero, destacando la **optimización para redes 3G** (sincronización delta + Service Worker v6), facturas térmicas de 80 mm y el rediseño visual completo.
+- **Nueva sección de Feedback (`#feedback`):** selector de categoría, calificación 1–5 estrellas, datos opcionales y mensaje; guarda en `state.feedback` (`localStorage`) y ofrece envío directo por **correo** y **WhatsApp** prellenados.
+- **Mejora visual (`css/styles.css`):** scrollbar delgado consistente y estilos responsivos (claro/oscuro) para el bloque de feedback.
 
 ---
 

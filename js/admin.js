@@ -557,22 +557,69 @@
     SaaS.showToast('CSV exportado de forma segura.', 'success');
   });
 
-  // ================= GENERADOR Y VERIFICADOR HMAC =================
-  document.getElementById('generateSerialBtn').addEventListener('click', () => {
-    const secret = requireLicenseSecret();
-    if (!secret) return;
+  // ================= GENERADOR Y VERIFICADOR HMAC (NUBE + RESPALDO LOCAL) =================
+  function updateGenModeBadge() {
+    const badge = document.getElementById('genModeBadge');
+    if (!badge) return;
+    if (getSbJwt() && getSbAnonKey()) {
+      badge.textContent = '🟢 Modo nube seguro: firma en servidor (Edge Function manage-licenses)';
+      badge.style.color = '#10b981';
+    } else {
+      badge.textContent = '⚪ Modo local: inicia sesión en Supabase Cloud para firmar sin secreto local';
+      badge.style.color = '#64748b';
+    }
+  }
+
+  document.getElementById('generateSerialBtn').addEventListener('click', async () => {
     const custom = parseInt(document.getElementById('genCustomDays').value, 10);
     const days = custom >= 1 && custom <= 365 ? custom : parseInt(document.getElementById('genDays').value, 10) || 30;
     const bizName = document.getElementById('genBizName').value.trim().slice(0, 120) || 'Tu Negocio';
-    const serial = Lic.generateSerial(days, secret);
+    const clientEmail = (document.getElementById('genClientEmail')?.value || '').trim().slice(0, 160);
+    const kindInput = document.querySelector('input[name="genKind"]:checked');
+    const isRenew = kindInput && kindInput.value === 'renovacion';
+
+    let serial = '';
+    let issuedFromCloud = false;
+
+    if (getSbJwt() && getSbAnonKey()) {
+      try {
+        const res = await callManageLicenses({ action: 'generate_serial', days });
+        serial = res.serial || '';
+        issuedFromCloud = true;
+      } catch (err) {
+        SaaS.showToast(`Error en servidor: ${err.message}`, 'danger');
+        return;
+      }
+    } else {
+      const secret = requireLicenseSecret();
+      if (!secret) return;
+      serial = Lic.generateSerial(days, secret);
+    }
+
+    const lines = [
+      `🛒 *Tu Cajita Facturadora — ${isRenew ? 'Renovación' : 'Activación'}*`,
+      `🏪 Negocio: ${bizName}`,
+      `⏳ Vigencia: ${days} días`,
+      `🔑 Serial: \`${serial}\``,
+    ];
+    if (clientEmail) lines.push(`📧 Correo: \`${clientEmail}\``);
+    lines.push('');
+    lines.push(
+      isRenew
+        ? `Ingresa este serial en la app para renovar tus ${days} días (se sincroniza en Supabase).`
+        : 'Ingresa este serial al crear tu tienda en la app (tú eliges tu usuario y contraseña).'
+    );
 
     document.getElementById('generatedSerialText').textContent = serial;
-    document.getElementById('generatedWaMsg').value = SaaS.buildWhatsAppMessage(
-      { businessName: bizName, ownerName: 'emprendedor', days, serial },
-      state.settings.appUrl
-    );
+    document.getElementById('generatedWaMsg').value = lines.join('\n');
     document.getElementById('generatedSerialWrap').style.display = 'block';
-    SaaS.showToast('Serial HMAC-SHA256 generado.', 'success');
+    copyText(serial);
+    SaaS.showToast(
+      issuedFromCloud
+        ? `☁️ Serial (${days}d) generado en Supabase y copiado.`
+        : `Serial HMAC-SHA256 (${days}d) generado y copiado.`,
+      'success'
+    );
   });
 
   document.getElementById('copySerialBtn').addEventListener('click', () => {
@@ -584,85 +631,214 @@
     SaaS.showToast('Mensaje para WhatsApp copiado.', 'success');
   });
 
-  document.getElementById('verifySerialBtn').addEventListener('click', () => {
-    const secret = requireLicenseSecret();
-    if (!secret) return;
+  document.getElementById('verifySerialBtn').addEventListener('click', async () => {
     const raw = document.getElementById('verifyInput').value;
-    const res = Lic.verifySerial(raw, secret);
     const el = document.getElementById('verifyResult');
-    if (res.ok) {
+    let res = null;
+
+    if (getSbJwt() && getSbAnonKey()) {
+      try {
+        res = await callManageLicenses({ action: 'verify_serial', serial: raw });
+        if (res.ok && res.yymmdd) {
+          res.issuedDate = `20${res.yymmdd.slice(0, 2)}-${res.yymmdd.slice(2, 4)}-${res.yymmdd.slice(4, 6)}`;
+          res.nonce = (res.serial_id || '').split('-')[1] || '';
+        }
+      } catch (err) {
+        el.innerHTML = `<div class="badge badge-danger" style="display:block;padding:12px;border-radius:12px;">❌ ${SaaS.escapeHtml(err.message)}</div>`;
+        return;
+      }
+    } else {
+      const secret = requireLicenseSecret();
+      if (!secret) return;
+      res = Lic.verifySerial(raw, secret);
+    }
+
+    if (res && res.ok) {
       el.innerHTML = `<div class="badge badge-success" style="display:block;padding:12px;border-radius:12px;">
         ✅ Serial VÁLIDO<br/>
-        <span class="tiny">Duración: <strong>${SaaS.escapeHtml(String(res.days))} días</strong> · Emitido: <strong>${SaaS.escapeHtml(res.issuedDate)}</strong> · Nonce: <code>${SaaS.escapeHtml(res.nonce)}</code></span>
+        <span class="tiny">Duración: <strong>${SaaS.escapeHtml(String(res.days))} días</strong> · Emitido: <strong>${SaaS.escapeHtml(res.issuedDate || '')}</strong> · Nonce: <code>${SaaS.escapeHtml(res.nonce || '')}</code></span>
       </div>`;
     } else {
       el.innerHTML = `<div class="badge badge-danger" style="display:block;padding:12px;border-radius:12px;">
-        ❌ ${SaaS.escapeHtml(res.error)}
+        ❌ ${SaaS.escapeHtml((res && res.error) || 'Serial inválido')}
       </div>`;
     }
   });
 
-  // ================= SUPABASE CLOUD REST =================
-  document.getElementById('saveSbBtn').addEventListener('click', () => {
-    const rawUrl = document.getElementById('sbUrl').value.trim().replace(/\/+$/, '');
-    const key = document.getElementById('sbKey').value.trim();
+  // ================= SUPABASE CLOUD (EDGE FUNCTION SEGURA: manage-licenses) =================
+  const DEFAULT_SB_URL = 'https://buakvkujydoztdttdjtp.supabase.co';
+  const SB_ANON_KEY_STORAGE = 'cajita_saas_sb_anon_key';
+  const SB_JWT_SESSION_KEY = 'cajita_saas_sb_jwt_session';
+  const SB_EMAIL_SESSION_KEY = 'cajita_saas_sb_email_session';
 
+  function getSbUrl() {
+    return (document.getElementById('sbUrl')?.value || state.settings.supabaseUrl || DEFAULT_SB_URL).trim().replace(/\/+$/, '');
+  }
+
+  function getSbAnonKey() {
+    return (document.getElementById('sbAnonKey')?.value || localStorage.getItem(SB_ANON_KEY_STORAGE) || '').trim();
+  }
+
+  function getSbJwt() {
+    return (sessionStorage.getItem(SB_JWT_SESSION_KEY) || '').trim();
+  }
+
+  function updateSbAuthUI() {
+    const jwt = getSbJwt();
+    const email = sessionStorage.getItem(SB_EMAIL_SESSION_KEY) || '';
+    const statusEl = document.getElementById('sbAuthStatus');
+    const signOutBtn = document.getElementById('sbSignOutBtn');
+    const signInBtn = document.getElementById('sbSignInBtn');
+    const fieldsEl = document.getElementById('sbAuthFields');
+    if (statusEl) {
+      statusEl.textContent = jwt
+        ? `🟢 Conectado a Supabase como ${email || 'administrador'} (vía Edge Function manage-licenses)`
+        : '⚪ Sin sesión de Supabase activa. Inicia sesión con tu correo autorizado.';
+    }
+    if (signOutBtn) signOutBtn.style.display = jwt ? 'inline-flex' : 'none';
+    if (signInBtn) signInBtn.style.display = jwt ? 'none' : 'inline-flex';
+    if (fieldsEl) fieldsEl.style.display = jwt ? 'none' : 'grid';
+    if (typeof updateGenModeBadge === 'function') updateGenModeBadge();
+  }
+
+  async function callManageLicenses(payload) {
+    const url = getSbUrl();
+    const anonKey = getSbAnonKey();
+    const jwt = getSbJwt();
+    if (!url || !SaaS.isSafeHttpsUrl(url)) {
+      throw new Error('SUPABASE_URL debe comenzar con https://');
+    }
+    if (!anonKey) {
+      throw new Error('Ingresa tu SUPABASE_ANON_KEY pública (Settings → API en Supabase).');
+    }
+    if (!jwt) {
+      throw new Error('Inicia sesión primero con tu correo administrador de Supabase.');
+    }
+    const resp = await fetch(`${url}/functions/v1/manage-licenses`, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${jwt}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || data?.error) {
+      throw new Error(data?.error || `Error HTTP ${resp.status}`);
+    }
+    return data;
+  }
+
+  document.getElementById('saveSbBtn').addEventListener('click', () => {
+    const rawUrl = getSbUrl();
+    const anonKey = (document.getElementById('sbAnonKey')?.value || '').trim();
     if (rawUrl && !SaaS.isSafeHttpsUrl(rawUrl)) {
       SaaS.showToast('SUPABASE_URL debe comenzar con https://', 'danger');
       return;
     }
-
     state.settings.supabaseUrl = rawUrl;
     SaaS.saveState(state);
-    if (key) {
-      sessionStorage.setItem(SB_SESSION_KEY, key);
-    } else {
-      sessionStorage.removeItem(SB_SESSION_KEY);
+    if (anonKey) localStorage.setItem(SB_ANON_KEY_STORAGE, anonKey);
+    SaaS.showToast('URL y Anon Key guardadas.', 'success');
+  });
+
+  document.getElementById('sbSignInBtn')?.addEventListener('click', async () => {
+    const url = getSbUrl();
+    const anonKey = getSbAnonKey();
+    const email = (document.getElementById('sbAuthEmail')?.value || '').trim();
+    const password = document.getElementById('sbAuthPassword')?.value || '';
+    if (!url || !SaaS.isSafeHttpsUrl(url)) {
+      SaaS.showToast('SUPABASE_URL inválida.', 'danger');
+      return;
     }
-    SaaS.showToast('URL guardada y clave almacenada solo para esta sesión.', 'success');
+    if (!anonKey) {
+      SaaS.showToast('Pega tu SUPABASE_ANON_KEY pública primero.', 'warning');
+      return;
+    }
+    if (!email || !password) {
+      SaaS.showToast('Ingresa correo y contraseña de Supabase.', 'warning');
+      return;
+    }
+    try {
+      const resp = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.access_token) {
+        throw new Error(data.error_description || data.msg || `Error HTTP ${resp.status}`);
+      }
+      state.settings.supabaseUrl = url;
+      SaaS.saveState(state);
+      localStorage.setItem(SB_ANON_KEY_STORAGE, anonKey);
+      sessionStorage.setItem(SB_JWT_SESSION_KEY, data.access_token);
+      sessionStorage.setItem(SB_EMAIL_SESSION_KEY, email);
+      document.getElementById('sbAuthPassword').value = '';
+      updateSbAuthUI();
+      await fetchSupabaseBusinesses();
+    } catch (err) {
+      SaaS.showToast(`Error al iniciar sesión en Supabase: ${err.message}`, 'danger');
+    }
+  });
+
+  document.getElementById('sbSignOutBtn')?.addEventListener('click', () => {
+    sessionStorage.removeItem(SB_JWT_SESSION_KEY);
+    sessionStorage.removeItem(SB_EMAIL_SESSION_KEY);
+    updateSbAuthUI();
+    SaaS.showToast('Sesión de Supabase cerrada.', 'info');
   });
 
   document.getElementById('fetchSbBtn').addEventListener('click', fetchSupabaseBusinesses);
 
-  async function fetchSupabaseBusinesses() {
-    const url = (document.getElementById('sbUrl').value || state.settings.supabaseUrl || '').trim().replace(/\/+$/, '');
-    const key = (document.getElementById('sbKey').value || sessionStorage.getItem(SB_SESSION_KEY) || '').trim();
-    const tbody = document.getElementById('supabaseTableBody');
-
-    if (!url || !key) {
-      SaaS.showToast('Ingresa SUPABASE_URL y SERVICE_ROLE_KEY primero.', 'warning');
-      return;
-    }
-    if (!SaaS.isSafeHttpsUrl(url)) {
-      SaaS.showToast('Por seguridad, SUPABASE_URL debe usar protocolo HTTPS.', 'danger');
-      return;
-    }
-
-    tbody.innerHTML = '<tr><td colspan="5" class="muted table-empty">Consultando Supabase...</td></tr>';
+  document.getElementById('sbRenewExpiredBtn')?.addEventListener('click', async () => {
+    const days = parseInt(document.getElementById('sbRenewDays')?.value || '30', 10) || 30;
+    if (!confirm(`¿Renovar TODOS los negocios vencidos o sin licencia (+${days} días) en Supabase?`)) return;
     try {
-      const resp = await fetch(`${url}/rest/v1/businesses?select=id,name,data&order=created_at.desc`, {
-        headers: { apikey: key, Authorization: `Bearer ${key}` },
-      });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const rows = await resp.json();
-      if (!Array.isArray(rows) || rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="muted table-empty">No hay negocios en la tabla businesses.</td></tr>';
+      const res = await callManageLicenses({ action: 'renew_expired', days });
+      const count = Array.isArray(res.updated) ? res.updated.length : 0;
+      SaaS.showToast(count ? `☁️ ${count} negocio(s) renovados (+${days}d).` : 'Todos los negocios tienen licencia vigente.', 'success');
+      fetchSupabaseBusinesses();
+    } catch (err) {
+      SaaS.showToast(`Error: ${err.message}`, 'danger');
+    }
+  });
+
+  async function fetchSupabaseBusinesses() {
+    const tbody = document.getElementById('supabaseTableBody');
+    tbody.innerHTML = '<tr><td colspan="6" class="muted table-empty">Consultando Supabase (manage-licenses)...</td></tr>';
+    try {
+      const res = await callManageLicenses({ action: 'list_businesses' });
+      const rows = Array.isArray(res.businesses) ? res.businesses : [];
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="muted table-empty">No hay negocios en la tabla businesses.</td></tr>';
         return;
       }
 
       tbody.innerHTML = rows
         .map((b) => {
-          const lic = b.data && b.data.license ? b.data.license : null;
+          const data = b.data && typeof b.data === 'object' ? b.data : {};
+          const lic = data.license && typeof data.license === 'object' ? data.license : null;
           const safeId = SaaS.escapeHtml(String(b.id));
+          const expMs = lic?.expiresAt ? Date.parse(String(lic.expiresAt)) : 0;
+          let badge = '<span class="badge badge-danger">Sin licencia</span>';
+          if (expMs > 0) {
+            const daysLeft = Math.ceil((expMs - Date.now()) / (24 * 60 * 60 * 1000));
+            if (daysLeft <= 0) badge = '<span class="badge badge-danger">🔴 Vencida</span>';
+            else if (daysLeft <= 5) badge = `<span class="badge badge-warning">🟡 ${daysLeft}d rest.</span>`;
+            else badge = `<span class="badge badge-success">🟢 Vigente (${daysLeft}d)</span>`;
+          }
           return `
           <tr>
-            <td><strong>${SaaS.escapeHtml(b.name || 'Sin nombre')}</strong></td>
-            <td class="mono tiny muted">${SaaS.escapeHtml(String(b.id).slice(0, 12))}…</td>
-            <td class="mono tiny">${lic ? SaaS.escapeHtml(lic.serial) : '<span class="muted">Sin licencia</span>'}</td>
+            <td><strong>${SaaS.escapeHtml(b.name || data.businessName || 'Sin nombre')}</strong></td>
+            <td class="tiny">${SaaS.escapeHtml(b.phone || data.phone || '—')}</td>
+            <td class="mono tiny">${lic ? SaaS.escapeHtml(lic.serial) : '<span class="muted">—</span>'}</td>
             <td class="tiny">${lic ? SaaS.escapeHtml(SaaS.formatDate(lic.expiresAt)) : '—'}</td>
+            <td>${badge}</td>
             <td>
               <div class="table-actions">
-                <button type="button" class="btn btn-primary btn-xs" data-sb-renew="${safeId}">⚡ +30d Nube</button>
+                <button type="button" class="btn btn-primary btn-xs" data-sb-renew="${safeId}">⚡ Renovar</button>
                 <button type="button" class="btn btn-danger btn-xs" data-sb-revoke="${safeId}">🚫 Quitar</button>
               </div>
             </td>
@@ -671,47 +847,31 @@
         .join('');
 
       tbody.querySelectorAll('[data-sb-renew]').forEach((btn) => {
-        btn.addEventListener('click', () => updateSupabaseLicense(url, key, rows.find((x) => String(x.id) === btn.dataset.sbRenew), 30));
+        btn.addEventListener('click', () => updateSupabaseLicense(btn.dataset.sbRenew, 'renew'));
       });
       tbody.querySelectorAll('[data-sb-revoke]').forEach((btn) => {
-        btn.addEventListener('click', () => updateSupabaseLicense(url, key, rows.find((x) => String(x.id) === btn.dataset.sbRevoke), 0));
+        btn.addEventListener('click', () => updateSupabaseLicense(btn.dataset.sbRevoke, 'revoke'));
       });
       SaaS.showToast(`Se cargaron ${rows.length} negocio(s) desde Supabase.`, 'success');
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="5" class="text-danger table-empty">Error conectando con Supabase: ${SaaS.escapeHtml(err.message)}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="text-danger table-empty">Error conectando con Supabase: ${SaaS.escapeHtml(err.message)}</td></tr>`;
     }
   }
 
-  async function updateSupabaseLicense(url, key, biz, days) {
-    if (!biz) return;
-    let secret = null;
-    if (days > 0) {
-      secret = requireLicenseSecret();
-      if (!secret) return;
-    }
-
-    const newData = { ...(biz.data || {}) };
-    if (days > 0) {
-      const serial = Lic.generateSerial(days, secret);
-      const prevUsed = newData.license && Array.isArray(newData.license.usedSerials) ? newData.license.usedSerials : [];
-      newData.license = Lic.buildLicenseRecord(serial, days, secret, prevUsed);
-    } else {
-      newData.license = null;
-    }
-
+  async function updateSupabaseLicense(bizId, mode) {
+    if (!bizId) return;
     try {
-      const resp = await fetch(`${url}/rest/v1/businesses?id=eq.${encodeURIComponent(biz.id)}`, {
-        method: 'PATCH',
-        headers: {
-          apikey: key,
-          Authorization: `Bearer ${key}`,
-          'Content-Type': 'application/json',
-          Prefer: 'return=minimal',
-        },
-        body: JSON.stringify({ data: newData }),
-      });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      SaaS.showToast(days > 0 ? `☁️ Licencia +${days}d aplicada en Supabase.` : '☁️ Licencia revocada en Supabase.', 'success');
+      if (mode === 'renew') {
+        const days = parseInt(document.getElementById('sbRenewDays')?.value || '30', 10) || 30;
+        const res = await callManageLicenses({ action: 'renew_businesses', businessIds: [bizId], days });
+        const lic = res.updated?.[0]?.license;
+        if (lic?.serial) copyText(lic.serial);
+        SaaS.showToast(`☁️ Licencia +${days}d aplicada en Supabase. Serial copiado.`, 'success');
+      } else {
+        if (!confirm('¿Quitar la licencia en Supabase? Sus ventas y productos NO se borran.')) return;
+        await callManageLicenses({ action: 'revoke_businesses', businessIds: [bizId] });
+        SaaS.showToast('☁️ Licencia revocada en Supabase.', 'warning');
+      }
       fetchSupabaseBusinesses();
     } catch (err) {
       SaaS.showToast(`Error actualizando Supabase: ${err.message}`, 'danger');
@@ -725,8 +885,11 @@
     document.getElementById('setAppUrl').value = state.settings.appUrl || SaaS.APP_URL;
     document.getElementById('setSecret').value = state.settings.licenseSecret || '';
     document.getElementById('setAdminEmail').value = state.settings.adminEmail || '';
-    document.getElementById('sbUrl').value = state.settings.supabaseUrl || '';
-    document.getElementById('sbKey').value = sessionStorage.getItem(SB_SESSION_KEY) || '';
+    const sbUrlEl = document.getElementById('sbUrl');
+    if (sbUrlEl) sbUrlEl.value = state.settings.supabaseUrl || DEFAULT_SB_URL;
+    const sbAnonEl = document.getElementById('sbAnonKey');
+    if (sbAnonEl) sbAnonEl.value = localStorage.getItem(SB_ANON_KEY_STORAGE) || '';
+    updateSbAuthUI();
   }
 
   document.getElementById('settingsForm').addEventListener('submit', (e) => {

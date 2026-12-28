@@ -240,4 +240,112 @@
   const essentialBtn = document.getElementById('cookieEssentialBtn');
   if (acceptBtn) acceptBtn.addEventListener('click', () => saveCookieChoice('all'));
   if (essentialBtn) essentialBtn.addEventListener('click', () => saveCookieChoice('essential'));
+
+  // ================= FEEDBACK =================
+  const fbForm = document.getElementById('feedbackForm');
+  const fbSuccess = document.getElementById('feedbackSuccess');
+  const fbResetBtn = document.getElementById('fbResetBtn');
+  const fbMailBtn = document.getElementById('fbMailBtn');
+  const fbWaBtn = document.getElementById('fbWaBtn');
+  let fbCategory = 'sugerencia';
+  let fbRating = 5;
+
+  const FB_LABELS = {
+    sugerencia: 'Sugerencia',
+    problema: 'Reportar problema',
+    diseno: 'Diseño / Visual',
+    otro: 'Otro',
+  };
+
+  document.querySelectorAll('[data-fb-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      fbCategory = btn.dataset.fbCat || 'sugerencia';
+      document.querySelectorAll('[data-fb-cat]').forEach((el) => {
+        const active = el === btn;
+        el.classList.toggle('active', active);
+        el.setAttribute('aria-checked', String(active));
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-fb-star]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      fbRating = Math.min(5, Math.max(1, Number(btn.dataset.fbStar) || 5));
+      document.querySelectorAll('[data-fb-star]').forEach((el) => {
+        const val = Number(el.dataset.fbStar) || 0;
+        el.classList.toggle('active', val <= fbRating);
+        el.setAttribute('aria-checked', String(val === fbRating));
+      });
+    });
+  });
+
+  if (fbForm) {
+    fbForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const message = (document.getElementById('fbMessage')?.value || '').trim();
+      if (message.length < 5) {
+        SaaS.showToast('Cuéntanos un poco más (mínimo 5 caracteres).', 'warning');
+        return;
+      }
+      const name = (document.getElementById('fbName')?.value || '').trim();
+      const email = (document.getElementById('fbEmail')?.value || '').trim();
+      const entry = {
+        id: 'fb-' + Date.now(),
+        category: fbCategory,
+        rating: fbRating,
+        name: name || 'Visitante',
+        email,
+        message,
+        createdAt: new Date().toISOString(),
+      };
+
+      const state = SaaS.loadState();
+      state.feedback = Array.isArray(state.feedback) ? state.feedback : [];
+      state.feedback.unshift(entry);
+      if (state.feedback.length > 100) state.feedback = state.feedback.slice(0, 100);
+      SaaS.saveState(state);
+
+      const label = FB_LABELS[fbCategory] || 'Feedback';
+      const supportEmail = state.settings?.supportEmail || 'soporte@tucajitafacturadora.com';
+      const waNumber = (state.settings?.whatsapp || '573001234567').replace(/\D/g, '');
+      const bodyText =
+        `Categoría: ${label}\n` +
+        `Calificación: ${fbRating}/5\n` +
+        (name ? `Nombre/Negocio: ${name}\n` : '') +
+        (email ? `Correo: ${email}\n` : '') +
+        `\nMensaje:\n${message}`;
+
+      if (fbMailBtn) {
+        fbMailBtn.href =
+          `mailto:${supportEmail}?subject=${encodeURIComponent(`[Feedback Web] ${label} (${fbRating}/5)`)}` +
+          `&body=${encodeURIComponent(bodyText)}`;
+      }
+      if (fbWaBtn) {
+        fbWaBtn.href = `https://wa.me/${encodeURIComponent(waNumber)}?text=${encodeURIComponent(bodyText)}`;
+      }
+
+      fbForm.style.display = 'none';
+      if (fbSuccess) fbSuccess.style.display = 'flex';
+      SaaS.showToast('¡Gracias por tu feedback!', 'success');
+    });
+  }
+
+  if (fbResetBtn && fbForm && fbSuccess) {
+    fbResetBtn.addEventListener('click', () => {
+      fbForm.reset();
+      fbRating = 5;
+      fbCategory = 'sugerencia';
+      document.querySelectorAll('[data-fb-cat]').forEach((el) => {
+        const active = el.dataset.fbCat === 'sugerencia';
+        el.classList.toggle('active', active);
+        el.setAttribute('aria-checked', String(active));
+      });
+      document.querySelectorAll('[data-fb-star]').forEach((el) => {
+        el.classList.add('active');
+        el.setAttribute('aria-checked', String(el.dataset.fbStar === '5'));
+      });
+      fbSuccess.style.display = 'none';
+      fbForm.style.display = 'flex';
+    });
+  }
 })();

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co; base-uri 'self'; form-action 'self';" />
   <title>Tu Cajita Facturadora — POS Offline-First, Inventario y Contabilidad SaaS</title>
   <meta name="description" content="Sistema Punto de Venta (POS) SaaS offline-first para tiendas, minimercados y comercios en Colombia. Facturación rápida, inventario, arqueo de caja, fiados, gastos y nómina." />
   <link rel="canonical" href="https://tucajitafacturadoraweb.vercel.app/" />
@@ -28,7 +28,7 @@
         <img src="assets/favicon.svg" alt="Tu Cajita Facturadora" class="brand-icon" />
         <span>
           Tu Cajita Facturadora
-          <span class="brand-sub">POS + Inventario · v2.0.2</span>
+          <span class="brand-sub">POS + Inventario · v2.1.0</span>
         </span>
       </a>
 
@@ -37,6 +37,7 @@
         <a href="#como-funciona">Cómo funciona</a>
         <a href="#planes">Planes</a>
         <a href="#faq">Preguntas</a>
+        <a href="#feedback">Feedback</a>
         <a href="legal.html">Legal</a>
         <div class="nav-mobile-cta">
           <a href="https://tu-cajita-facturadora.vercel.app/?view=login" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-block">Iniciar sesión</a>
@@ -58,7 +59,7 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <span class="badge badge-primary">⚡ v2.0.2 · Offline-First + Nube Supabase · PWA</span>
+          <span class="badge badge-primary">⚡ v2.1.0 · Offline-First + Optimizado para 3G · PWA</span>
           <h1>Controla tu caja, inventario y ganancias <span class="text-primary">incluso sin internet.</span></h1>
           <p class="lead">
             El punto de venta (POS) diseñado para tiendas, minimercados, cafeterías y emprendimientos en Colombia.
@@ -76,8 +77,8 @@
 
           <div class="hero-checks">
             <span>✅ Sin tarjeta para probar</span>
-            <span>✅ Funciona en celular, tablet y PC</span>
-            <span>✅ Respaldo automático en la nube</span>
+            <span>✅ Tickets térmicos 80 mm limpios</span>
+            <span>✅ Cifrado PBKDF2 + respaldo nube</span>
           </div>
         </div>
 
@@ -146,11 +147,15 @@
         </div>
         <div class="trust-item">
           <strong>Aislamiento RLS</strong>
-          <span>Cada negocio privado en Supabase</span>
+          <span>Cada negocio privado + PBKDF2</span>
         </div>
         <div class="trust-item">
-          <strong>Seriales HMAC-SHA256</strong>
-          <span>Activación instantánea sin fricción</span>
+          <strong>Tickets 80 mm</strong>
+          <span>Impresión limpia en 1 página</span>
+        </div>
+        <div class="trust-item">
+          <strong>Optimizado para 3G</strong>
+          <span>Sincronización delta + Service Worker v6</span>
         </div>
         <div class="trust-item">
           <strong>Cumplimiento Colombia</strong>
@@ -178,7 +183,7 @@
             <ul class="feature-list">
               <li>Efectivo, Nequi, Daviplata, Transferencia y Tarjeta</li>
               <li>Cálculo automático de cambio y ventas pendientes</li>
-              <li>Tickets imprimibles y control de stock en vivo</li>
+              <li>Tickets térmicos de 80 mm (1 sola página limpia) y stock en vivo</li>
             </ul>
           </article>
 
@@ -232,7 +237,8 @@
             <p>Asigna permisos seguros a tus cajeros y calcula sus pagos automáticamente según sus ventas.</p>
             <ul class="feature-list">
               <li>Roles separados: Administrador y Vendedor/Cajero</li>
-              <li>Personalización por usuario (tema, color, densidad) y gestor de actualizaciones</li>
+              <li>Contraste y contraseñas cifradas con PBKDF2-SHA256</li>
+              <li>Feedback directo en la nube y gestor de actualizaciones</li>
               <li>Nómina prorrateada con comisiones, auxilios y deducciones fijas</li>
             </ul>
           </article>
@@ -435,6 +441,77 @@
       </div>
     </section>
 
+    <!-- ================= FEEDBACK ================= -->
+    <section class="section" id="feedback">
+      <div class="container">
+        <div class="section-head">
+          <span class="badge badge-primary">Tu opinión cuenta</span>
+          <h2>Ayúdanos a mejorar Tu Cajita Facturadora</h2>
+          <p>
+            Cuéntanos qué te gusta, qué mejorarías o si encontraste algún problema en la app o en esta página.
+          </p>
+        </div>
+
+        <div class="feedback-card card">
+          <form id="feedbackForm" class="feedback-form" autocomplete="off">
+            <div class="feedback-group">
+              <span class="feedback-label">¿Sobre qué nos escribes?</span>
+              <div class="feedback-cats" role="radiogroup" aria-label="Categoría de feedback">
+                <button type="button" class="feedback-cat active" data-fb-cat="sugerencia" role="radio" aria-checked="true">Sugerencia</button>
+                <button type="button" class="feedback-cat" data-fb-cat="problema" role="radio" aria-checked="false">Reportar problema</button>
+                <button type="button" class="feedback-cat" data-fb-cat="diseno" role="radio" aria-checked="false">Diseño / Visual</button>
+                <button type="button" class="feedback-cat" data-fb-cat="otro" role="radio" aria-checked="false">Otro</button>
+              </div>
+            </div>
+
+            <div class="feedback-group">
+              <span class="feedback-label">¿Cómo ha sido tu experiencia?</span>
+              <div class="feedback-stars" role="radiogroup" aria-label="Calificación">
+                <button type="button" class="feedback-star active" data-fb-star="1" role="radio" aria-checked="false" aria-label="1 de 5 estrellas">★</button>
+                <button type="button" class="feedback-star active" data-fb-star="2" role="radio" aria-checked="false" aria-label="2 de 5 estrellas">★</button>
+                <button type="button" class="feedback-star active" data-fb-star="3" role="radio" aria-checked="false" aria-label="3 de 5 estrellas">★</button>
+                <button type="button" class="feedback-star active" data-fb-star="4" role="radio" aria-checked="false" aria-label="4 de 5 estrellas">★</button>
+                <button type="button" class="feedback-star active" data-fb-star="5" role="radio" aria-checked="true" aria-label="5 de 5 estrellas">★</button>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="fbName">Tu nombre o negocio (opcional)</label>
+                <input id="fbName" class="input" type="text" maxlength="100" placeholder="Ej: Tienda Don Pepe" />
+              </div>
+              <div class="form-group">
+                <label for="fbEmail">Correo de contacto (opcional)</label>
+                <input id="fbEmail" class="input" type="email" maxlength="160" placeholder="tu@correo.com" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fbMessage">Tu mensaje *</label>
+              <textarea id="fbMessage" class="input feedback-textarea" rows="4" maxlength="800" placeholder="Escribe tu sugerencia, duda o reporte…" required></textarea>
+            </div>
+
+            <div class="feedback-actions">
+              <button type="submit" class="btn btn-primary">Enviar feedback</button>
+            </div>
+          </form>
+
+          <div id="feedbackSuccess" class="feedback-success" style="display: none;">
+            <div class="feedback-success-badge" aria-hidden="true">✓</div>
+            <h3>¡Gracias por tu feedback!</h3>
+            <p class="muted small">
+              Tu mensaje quedó guardado. Puedes enviarlo directamente por correo o WhatsApp para que lo revisemos más rápido.
+            </p>
+            <div class="feedback-success-actions">
+              <a id="fbMailBtn" href="#" class="btn btn-primary">Enviar por correo</a>
+              <a id="fbWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-success">Enviar por WhatsApp</a>
+              <button type="button" id="fbResetBtn" class="btn btn-secondary">Enviar otro</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= CTA FINAL ================= -->
     <section class="section">
       <div class="container">
@@ -497,6 +574,7 @@
           <ul class="footer-links">
             <li><a href="admin.html">🔐 Panel Admin SaaS</a></li>
             <li><a href="mailto:soporte@tucajitafacturadora.com">soporte@tucajitafacturadora.com</a></li>
+            <li><a href="#feedback">Enviar feedback o sugerencia</a></li>
             <li><a href="#planes">Solicitar licencia por WhatsApp</a></li>
             <li><a href="legal.html?tab=reembolsos">Canal PQR (SIC / Consumidor)</a></li>
           </ul>
