@@ -12,10 +12,12 @@
   const COOKIE_KEY = 'cajita_saas_cookie_consent_v1';
   const APP_URL = 'https://tu-cajita-facturadora.vercel.app';
 
+  const DEFAULT_WHATSAPP = '573214197589';
+
   const DEFAULT_PLANS = [
-    { id: 'mensual', name: 'Plan Mensual', days: 30, price: 39900, badge: '30 días' },
-    { id: 'trimestral', name: 'Plan Trimestral', days: 90, price: 99900, badge: 'Más popular · Ahorra 17%' },
-    { id: 'anual', name: 'Plan Anual', days: 365, price: 349000, badge: 'Mejor valor · Ahorra 27%' },
+    { id: 'mensual', name: 'Plan Mensual', days: 30, price: 24900, badge: '30 días' },
+    { id: 'trimestral', name: 'Plan Trimestral', days: 90, price: 59900, badge: 'Más popular · Ahorra 20%' },
+    { id: 'anual', name: 'Plan Anual', days: 365, price: 199000, badge: 'Mejor valor · Ahorra 33%' },
   ];
 
   function createSeedState() {
@@ -26,7 +28,7 @@
       settings: {
         brandName: 'Tu Cajita Facturadora',
         appUrl: APP_URL,
-        whatsapp: '573001234567',
+        whatsapp: DEFAULT_WHATSAPP,
         supportEmail: 'soporte@tucajitafacturadora.com',
         licenseSecret: '',
         adminEmail: '',
@@ -44,7 +46,7 @@
           whatsapp: '3104558899',
           planId: 'trimestral',
           days: 90,
-          pricePaid: 99900,
+          pricePaid: 59900,
           serial: 'CAJITA-90D-261119-DEMO01-000000000001',
           status: 'active',
           createdAt: new Date(now - 22 * day).toISOString(),
@@ -60,7 +62,7 @@
           whatsapp: '3157723411',
           planId: 'mensual',
           days: 30,
-          pricePaid: 39900,
+          pricePaid: 24900,
           serial: 'CAJITA-30D-261115-DEMO02-000000000002',
           status: 'active',
           createdAt: new Date(now - 26 * day).toISOString(),
@@ -76,7 +78,7 @@
           whatsapp: '3009912345',
           planId: 'anual',
           days: 365,
-          pricePaid: 349000,
+          pricePaid: 199000,
           serial: 'CAJITA-365D-261027-DEMO03-000000000003',
           status: 'active',
           createdAt: new Date(now - 45 * day).toISOString(),
@@ -92,7 +94,7 @@
           whatsapp: '3206612233',
           planId: 'mensual',
           days: 30,
-          pricePaid: 39900,
+          pricePaid: 24900,
           serial: 'CAJITA-30D-261106-DEMO04-000000000004',
           status: 'active',
           createdAt: new Date(now - 35 * day).toISOString(),
@@ -110,7 +112,7 @@
           whatsapp: '3112233445',
           planId: 'trimestral',
           days: 90,
-          price: 99900,
+          price: 59900,
           status: 'pending',
           createdAt: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
         },
@@ -118,11 +120,20 @@
     };
   }
 
+  function normalizeWhatsappNumber(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (!digits || digits === '573001234567') return DEFAULT_WHATSAPP;
+    if (digits.length === 10 && digits.startsWith('3')) return `57${digits}`;
+    return digits;
+  }
+
   function sanitizeStoredState(parsed) {
     // Limpiar cualquier clave sensible heredada de versiones anteriores
     if (parsed && parsed.settings) {
       delete parsed.settings.adminPassword;
       delete parsed.settings.supabaseServiceKey;
+      // Reemplazar número de ejemplo legado por el WhatsApp real configurado
+      parsed.settings.whatsapp = normalizeWhatsappNumber(parsed.settings.whatsapp);
     }
     return parsed;
   }
@@ -292,7 +303,9 @@
   global.CajitaSaaS = {
     APP_URL,
     COOKIE_KEY,
+    DEFAULT_WHATSAPP,
     DEFAULT_PLANS,
+    normalizeWhatsappNumber,
     loadState,
     saveState,
     createSeedState,

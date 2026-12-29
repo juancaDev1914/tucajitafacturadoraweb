@@ -207,20 +207,27 @@
       state.requests.unshift(request);
       SaaS.saveState(state);
 
-      const waNumber = (state.settings.whatsapp || '573001234567').replace(/\D/g, '');
+      const waNumber = SaaS.normalizeWhatsappNumber(state.settings.whatsapp);
       const waText = encodeURIComponent(
-        `Hola, quiero activar *Tu Cajita Facturadora*:\n` +
+        `🛒 *Nueva solicitud de licencia — Tu Cajita Facturadora*\n` +
           `• Negocio: ${request.businessName}\n` +
           `• Titular: ${request.ownerName}\n` +
           `• Plan: ${plan.name} (${plan.days} días - ${SaaS.formatCOP(plan.price)})\n` +
-          `• Correo: ${request.email}`
+          `• WhatsApp cliente: ${request.whatsapp}\n` +
+          `• Correo: ${request.email}\n` +
+          `• NIT / Cédula: ${request.nit}\n\n` +
+          `Quedo atento para realizar el pago y recibir mi serial de activación. 🙌`
       );
+      const waUrl = `https://wa.me/${encodeURIComponent(waNumber)}?text=${waText}`;
       const waBtn = document.getElementById('whatsappOrderBtn');
-      if (waBtn) waBtn.href = `https://wa.me/${encodeURIComponent(waNumber)}?text=${waText}`;
+      if (waBtn) waBtn.href = waUrl;
 
       form.style.display = 'none';
       if (successBox) successBox.style.display = 'block';
-      SaaS.showToast('Solicitud guardada y enviada al Panel Admin SaaS.', 'success');
+
+      // Abrir WhatsApp directamente al enviar (sin API) y mantener el botón por si el navegador bloquea ventanas emergentes
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      SaaS.showToast('Abriendo WhatsApp para enviar tu solicitud de licencia.', 'success');
     });
   }
 
@@ -307,7 +314,7 @@
 
       const label = FB_LABELS[fbCategory] || 'Feedback';
       const supportEmail = state.settings?.supportEmail || 'soporte@tucajitafacturadora.com';
-      const waNumber = (state.settings?.whatsapp || '573001234567').replace(/\D/g, '');
+      const waNumber = SaaS.normalizeWhatsappNumber(state.settings?.whatsapp);
       const bodyText =
         `Categoría: ${label}\n` +
         `Calificación: ${fbRating}/5\n` +

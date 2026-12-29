@@ -105,10 +105,10 @@
         ownerName: 'Cliente Prueba',
         nit: '900.' + String(now).slice(-6) + '-1',
         email: 'prueba' + String(now).slice(-3) + '@ejemplo.com',
-        whatsapp: '3001234567',
+        whatsapp: '3214197589',
         planId: 'trimestral',
         days: 90,
-        price: 99900,
+        price: 59900,
         status: 'pending',
         createdAt: new Date(now).toISOString(),
       });
