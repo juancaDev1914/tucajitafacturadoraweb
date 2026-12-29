@@ -14,6 +14,27 @@
 
   const DEFAULT_WHATSAPP = '573214197589';
   const DEFAULT_SUPPORT_EMAIL = 'juanvalencia191410@gmail.com';
+  const SUPABASE_URL = 'https://buakvkujydoztdttdjtp.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_pgp804HbwCxHfKgXvLMsrg_h3uCQPQU';
+
+  async function supabaseInsert(table, payload) {
+    try {
+      const resp = await fetch(`${SUPABASE_URL}/rest/v1/${encodeURIComponent(table)}`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify(payload),
+      });
+      return resp.ok;
+    } catch (e) {
+      console.warn(`Supabase insert (${table}) omitted:`, e);
+      return false;
+    }
+  }
 
   const DEFAULT_PLANS = [
     { id: 'mensual', name: 'Plan Mensual', days: 30, price: 24900, badge: '30 días' },
@@ -308,7 +329,11 @@
     APP_URL,
     COOKIE_KEY,
     DEFAULT_WHATSAPP,
+    DEFAULT_SUPPORT_EMAIL,
     DEFAULT_PLANS,
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY,
+    supabaseInsert,
     normalizeWhatsappNumber,
     loadState,
     saveState,

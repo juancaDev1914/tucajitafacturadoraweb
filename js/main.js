@@ -207,6 +207,20 @@
       state.requests.unshift(request);
       SaaS.saveState(state);
 
+      // Guardar en Supabase (no bloquea la apertura de WhatsApp si el usuario está sin red)
+      SaaS.supabaseInsert('license_requests', {
+        business_name: request.businessName,
+        owner_name: request.ownerName,
+        email: request.email,
+        whatsapp: request.whatsapp,
+        nit: request.nit,
+        plan_id: request.planId,
+        days: request.days,
+        price_cop: request.price,
+        status: 'pending',
+        consent_accepted: Boolean(document.getElementById('reqConsent')?.checked),
+      });
+
       const waNumber = SaaS.normalizeWhatsappNumber(state.settings.whatsapp);
       const waText = encodeURIComponent(
         `🛒 *Nueva solicitud de licencia — Tu Cajita Facturadora*\n` +
@@ -311,6 +325,16 @@
       state.feedback.unshift(entry);
       if (state.feedback.length > 100) state.feedback = state.feedback.slice(0, 100);
       SaaS.saveState(state);
+
+      // Guardar en Supabase (sin bloquear al usuario si falla la red)
+      SaaS.supabaseInsert('web_feedback', {
+        category: entry.category,
+        rating: entry.rating,
+        name: entry.name,
+        email: entry.email,
+        message: entry.message,
+        source: 'web',
+      });
 
       const label = FB_LABELS[fbCategory] || 'Feedback';
       const supportEmail = state.settings?.supportEmail || 'juanvalencia191410@gmail.com';
