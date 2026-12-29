@@ -279,6 +279,18 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas
   color: var(--text);
   background: var(--surface-2);
 }
+.nav-links a.btn-primary,
+.nav-links a.btn-primary:hover {
+  color: #ffffff;
+  background: var(--primary);
+}
+.nav-links a.btn-secondary {
+  color: var(--text);
+  background: var(--surface);
+}
+.nav-links a.btn-secondary:hover {
+  background: var(--surface-2);
+}
 
 .nav-mobile-cta {
   display: none;
@@ -1740,9 +1752,33 @@ html { scroll-behavior: smooth; }
   .legal-layout { grid-template-columns: 1fr; }
   .legal-nav { position: static; flex-direction: row; overflow-x: auto; }
   .legal-tab-btn { width: auto; white-space: nowrap; }
-  .admin-sidebar { transform: translateX(-100%); }
-  .admin-sidebar.open { transform: translateX(0); }
-  .admin-main { margin-left: 0; padding: 18px 16px 48px; }
+  .admin-sidebar { transform: translateX(-100%); box-shadow: none; }
+  .admin-sidebar.open { transform: translateX(0); box-shadow: 0 20px 50px rgba(2, 6, 23, 0.45); }
+  .admin-main { margin-left: 0; padding: 16px 14px 48px; }
+  .admin-sidebar-close { display: inline-flex; }
+}
+
+.admin-sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  z-index: 190;
+}
+.admin-sidebar-backdrop.open {
+  display: block;
+}
+.admin-sidebar-close {
+  display: none;
+  margin-left: auto;
+  background: rgba(148, 163, 184, 0.14);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+.admin-sidebar-close:hover {
+  background: rgba(148, 163, 184, 0.26);
+  color: #ffffff;
 }
 
 @media (max-width: 640px) {
@@ -1792,16 +1828,151 @@ html { scroll-behavior: smooth; }
     width: 100%;
   }
   .cookie-banner {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 12px 14px;
+    gap: 10px;
     flex-direction: column;
     align-items: stretch;
   }
   .cookie-actions .btn {
     flex: 1;
   }
-  .legal-doc { padding: 22px 18px; }
+  .legal-doc { padding: 20px 16px; }
+  .legal-header-actions {
+    gap: 6px;
+  }
+  .legal-print-label {
+    display: none;
+  }
+  .legal-back-btn {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .brand {
+    min-width: 0;
+    font-size: 15px;
+    gap: 8px;
+  }
+  .brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pos-cart-clear {
+    min-height: 32px;
+    padding: 0 10px;
+  }
+  .admin-login-card {
+    padding: 22px 18px;
+    border-radius: 18px;
+  }
+  .admin-main {
+    padding: 14px 12px 44px;
+  }
+  .admin-topbar {
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .admin-topbar-left {
+    flex: 1;
+    min-width: 0;
+    gap: 10px;
+  }
+  .admin-topbar-left h2 {
+    font-size: 18px !important;
+    line-height: 1.2;
+  }
+  .admin-topbar-left p {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 210px;
+  }
+  .admin-topbar-right {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  #quickNewClientBtn {
+    padding: 8px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .card {
+    padding: 16px;
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .kpi-card {
+    padding: 14px;
+  }
+  .kpi-label {
+    font-size: 10.5px;
+  }
+  .kpi-value {
+    font-size: 1.25rem;
+    margin: 6px 0 2px;
+  }
+  .kpi-sub {
+    font-size: 11px;
+  }
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin-toolbar-filters {
+    min-width: 0;
+    flex-direction: column;
+  }
+  .admin-search-input,
+  .admin-filter-select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .filter-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .filter-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .filter-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 6px 12px;
+  }
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+    border-radius: 14px;
+  }
+  .table-actions .btn-xs {
+    min-width: 34px;
+    height: 34px;
+  }
+  .serial-box {
+    flex-direction: column;
+    align-items: stretch;
+    font-size: 13px;
+    padding: 12px;
+  }
+  .serial-box .btn {
+    width: 100%;
+  }
+  .renew-presets {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .modal {
+    padding: 18px;
+    max-height: 92vh;
+  }
   .bar-row {
     grid-template-columns: 1fr;
     gap: 6px;

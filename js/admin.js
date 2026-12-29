@@ -171,13 +171,33 @@
   };
 
   const sidebar = document.getElementById('adminSidebar');
+  const sidebarBackdrop = document.getElementById('adminSidebarBackdrop');
+  const sidebarCloseBtn = document.getElementById('adminSidebarClose');
   const menuToggle = document.getElementById('adminMenuToggle');
+
+  function setSidebarOpen(open) {
+    if (!sidebar) return;
+    sidebar.classList.toggle('open', open);
+    if (sidebarBackdrop) sidebarBackdrop.classList.toggle('open', open);
+    if (menuToggle) menuToggle.setAttribute('aria-expanded', String(open));
+  }
+
   if (menuToggle && sidebar) {
     menuToggle.addEventListener('click', () => {
-      const isOpen = sidebar.classList.toggle('open');
-      menuToggle.setAttribute('aria-expanded', String(isOpen));
+      setSidebarOpen(!sidebar.classList.contains('open'));
     });
   }
+  if (sidebarBackdrop) {
+    sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
+  }
+  if (sidebarCloseBtn) {
+    sidebarCloseBtn.addEventListener('click', () => setSidebarOpen(false));
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
+      setSidebarOpen(false);
+    }
+  });
 
   function switchView(viewId) {
     document.querySelectorAll('.admin-nav-btn').forEach((btn) => {
@@ -189,8 +209,7 @@
     const meta = VIEW_META[viewId] || ['Panel Admin', ''];
     document.getElementById('adminViewTitle').textContent = meta[0];
     document.getElementById('adminViewSub').textContent = meta[1];
-    if (sidebar) sidebar.classList.remove('open');
-    if (menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+    setSidebarOpen(false);
   }
 
   document.querySelectorAll('.admin-nav-btn').forEach((btn) => {

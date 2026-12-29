@@ -33,7 +33,7 @@
   const SaaS = window.CajitaSaaS;
   if (!SaaS) return;
 
-  const isAdminPage = /admin\.html/i.test(window.location.pathname || '');
+  const isAdminPage = /\/admin(\.html)?\/?$/i.test(window.location.pathname || '');
 
   const fab = document.createElement('button');
   fab.type = 'button';
@@ -79,12 +79,12 @@
         ${
           isAdminPage
             ? `<button type="button" class="dev-btn primary" id="devQuickEnterAdmin">⚡ Entrar a Admin (solo local)</button>`
-            : `<a class="dev-btn primary" href="admin.html?dev=1" style="text-decoration:none;text-align:center;">🔐 Ir al Panel Admin</a>`
+            : `<a class="dev-btn primary" href="/admin?dev=1" style="text-decoration:none;text-align:center;">🔐 Ir al Panel Admin</a>`
         }
         <div class="dev-links">
-          <a href="index.html?dev=1">Landing</a>
-          <a href="admin.html?dev=1">Admin</a>
-          <a href="legal.html?dev=1">Legal</a>
+          <a href="/?dev=1">Landing</a>
+          <a href="/admin?dev=1">Admin</a>
+          <a href="/legal?dev=1">Legal</a>
         </div>
         <button type="button" class="dev-btn danger" id="devClearLocal">🗑 Limpiar datos locales</button>
       </div>

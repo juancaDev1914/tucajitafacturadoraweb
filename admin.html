@@ -51,13 +51,14 @@
       </div>
 
       <div style="margin-top:16px;text-align:center;">
-        <a href="index.html" class="small text-primary" style="font-weight:700;">← Volver a la página principal</a>
+        <a href="/" class="small text-primary" style="font-weight:700;">← Volver a la página principal</a>
       </div>
     </div>
   </section>
 
   <!-- ================= PANEL ADMIN SAAS ================= -->
   <div id="adminShell" class="admin-shell" style="display:none;">
+    <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" aria-hidden="true"></div>
     <!-- Sidebar Oscuro estilo Cajita POS -->
     <aside class="admin-sidebar" id="adminSidebar">
       <div class="admin-brand">
@@ -66,6 +67,7 @@
           <h1>Cajita SaaS Admin</h1>
           <p>Licencias &amp; Clientes v2.1</p>
         </div>
+        <button type="button" class="btn btn-icon btn-xs admin-sidebar-close" id="adminSidebarClose" aria-label="Cerrar menú">✕</button>
       </div>
 
       <nav class="admin-nav" aria-label="Navegación del panel">
@@ -91,8 +93,8 @@
       </nav>
 
       <div class="admin-sidebar-footer">
-        <a href="index.html" class="btn btn-sm admin-sidebar-link">🌐 Ver Landing SaaS</a>
-        <a href="legal.html" class="btn btn-sm admin-sidebar-link">⚖️ Centro Legal</a>
+        <a href="/" class="btn btn-sm admin-sidebar-link">🌐 Ver Landing SaaS</a>
+        <a href="/legal" class="btn btn-sm admin-sidebar-link">⚖️ Centro Legal</a>
         <button type="button" id="adminLogoutBtn" class="btn btn-sm btn-danger">🚪 Cerrar sesión</button>
       </div>
     </aside>
@@ -153,14 +155,6 @@
 
       <!-- ===== VISTA 2: SOLICITUDES ===== -->
       <section class="admin-view" id="view-requests">
-        <div class="filter-pills" id="clientFilterPills" role="tablist" aria-label="Filtrar por estado">
-          <button type="button" class="filter-pill active" data-pill-filter="all">Todos <span class="pill-num" id="pillCountAll">0</span></button>
-          <button type="button" class="filter-pill" data-pill-filter="active">🟢 Vigentes <span class="pill-num" id="pillCountActive">0</span></button>
-          <button type="button" class="filter-pill" data-pill-filter="expiring">🟡 Por vencer <span class="pill-num" id="pillCountExpiring">0</span></button>
-          <button type="button" class="filter-pill" data-pill-filter="expired">🔴 Vencidas <span class="pill-num" id="pillCountExpired">0</span></button>
-          <button type="button" class="filter-pill" data-pill-filter="suspended">⚪ Suspendidas <span class="pill-num" id="pillCountSuspended">0</span></button>
-        </div>
-
         <div class="table-wrap">
           <table>
             <thead>
