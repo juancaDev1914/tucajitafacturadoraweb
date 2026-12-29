@@ -13,6 +13,7 @@
   const APP_URL = 'https://tu-cajita-facturadora.vercel.app';
 
   const DEFAULT_WHATSAPP = '573214197589';
+  const DEFAULT_SUPPORT_EMAIL = 'juanvalencia191410@gmail.com';
 
   const DEFAULT_PLANS = [
     { id: 'mensual', name: 'Plan Mensual', days: 30, price: 24900, badge: '30 días' },
@@ -29,7 +30,7 @@
         brandName: 'Tu Cajita Facturadora',
         appUrl: APP_URL,
         whatsapp: DEFAULT_WHATSAPP,
-        supportEmail: 'soporte@tucajitafacturadora.com',
+        supportEmail: DEFAULT_SUPPORT_EMAIL,
         licenseSecret: '',
         adminEmail: '',
         adminSalt: '',
@@ -134,6 +135,9 @@
       delete parsed.settings.supabaseServiceKey;
       // Reemplazar número de ejemplo legado por el WhatsApp real configurado
       parsed.settings.whatsapp = normalizeWhatsappNumber(parsed.settings.whatsapp);
+      if (!parsed.settings.supportEmail || parsed.settings.supportEmail === 'soporte@tucajitafacturadora.com') {
+        parsed.settings.supportEmail = DEFAULT_SUPPORT_EMAIL;
+      }
     }
     return parsed;
   }

@@ -313,7 +313,7 @@
       SaaS.saveState(state);
 
       const label = FB_LABELS[fbCategory] || 'Feedback';
-      const supportEmail = state.settings?.supportEmail || 'soporte@tucajitafacturadora.com';
+      const supportEmail = state.settings?.supportEmail || 'juanvalencia191410@gmail.com';
       const waNumber = SaaS.normalizeWhatsappNumber(state.settings?.whatsapp);
       const bodyText =
         `Categoría: ${label}\n` +
