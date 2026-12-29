@@ -1841,7 +1841,14 @@ html { scroll-behavior: smooth; }
   }
   .legal-doc { padding: 20px 16px; }
   .legal-header-actions {
-    gap: 6px;
+    gap: 4px;
+  }
+  .legal-header-actions .btn-icon,
+  #printLegalBtn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
   }
   .legal-print-label {
     display: none;
@@ -1849,11 +1856,20 @@ html { scroll-behavior: smooth; }
   .legal-back-btn {
     padding: 7px 10px;
     font-size: 12px;
+    white-space: nowrap;
+  }
+  .navbar-inner {
+    gap: 8px;
   }
   .brand {
     min-width: 0;
-    font-size: 15px;
+    font-size: 14px;
     gap: 8px;
+  }
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
   }
   .brand span {
     overflow: hidden;
