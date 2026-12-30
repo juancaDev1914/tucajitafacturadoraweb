@@ -78,6 +78,9 @@
           <span class="admin-nav-left">📥 Solicitudes</span>
           <span class="admin-pill-count" id="pendingBadge" style="display:none;">0</span>
         </button>
+        <button type="button" class="admin-nav-btn" data-admin-view="feedback">
+          <span class="admin-nav-left">💬 Feedback Web</span>
+        </button>
         <button type="button" class="admin-nav-btn" data-admin-view="clients">
           <span class="admin-nav-left">🏢 Clientes y Licencias</span>
         </button>
@@ -155,6 +158,12 @@
 
       <!-- ===== VISTA 2: SOLICITUDES ===== -->
       <section class="admin-view" id="view-requests">
+        <div class="admin-toolbar">
+          <span id="requestsSourceBadge" class="tiny muted" style="font-weight:700;">
+            Mostrando solicitudes locales · Inicia sesión en Supabase Cloud para ver las de la web.
+          </span>
+          <button type="button" class="btn btn-secondary btn-sm" id="refreshRequestsBtn">🔄 Actualizar desde Supabase</button>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -168,6 +177,31 @@
               </tr>
             </thead>
             <tbody id="requestsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== VISTA 2B: FEEDBACK WEB ===== -->
+      <section class="admin-view" id="view-feedback">
+        <div class="admin-toolbar">
+          <span id="feedbackSourceBadge" class="tiny muted" style="font-weight:700;">
+            Inicia sesión en Supabase Cloud para ver el feedback enviado desde la web.
+          </span>
+          <button type="button" class="btn btn-secondary btn-sm" id="refreshFeedbackBtn">🔄 Actualizar desde Supabase</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Categoría</th>
+                <th>Calificación</th>
+                <th>Remitente</th>
+                <th>Mensaje</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="feedbackTableBody"></tbody>
           </table>
         </div>
       </section>

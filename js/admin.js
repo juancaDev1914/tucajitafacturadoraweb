@@ -164,6 +164,7 @@
   const VIEW_META = {
     dashboard: ['Dashboard SaaS', 'Resumen general de licencias, ingresos y solicitudes'],
     requests: ['Solicitudes de Licencia', 'Leads recibidos desde la Landing Page listos para aprobar'],
+    feedback: ['Feedback Web', 'Opiniones, sugerencias y reportes recibidos desde la Landing Page'],
     clients: ['Clientes y Licencias', 'Control de suscripciones, renovaciones y estados'],
     serials: ['Generador y Verificador HMAC', 'Emisión criptográfica compatible 100% con la App POS'],
     supabase: ['Supabase Cloud', 'Gestión directa de negocios en producción (tabla businesses)'],
@@ -210,6 +211,8 @@
     document.getElementById('adminViewTitle').textContent = meta[0];
     document.getElementById('adminViewSub').textContent = meta[1];
     setSidebarOpen(false);
+    if (viewId === 'requests' && getSbJwt()) fetchSupabaseRequests();
+    if (viewId === 'feedback' && getSbJwt()) fetchSupabaseFeedback();
   }
 
   document.querySelectorAll('.admin-nav-btn').forEach((btn) => {
@@ -233,13 +236,14 @@
     state = SaaS.loadState();
     renderDashboard();
     renderRequests();
+    renderFeedback();
     renderClients();
     loadSettingsForm();
   }
 
   function renderDashboard() {
     const clients = state.clients || [];
-    const requests = (state.requests || []).filter((r) => r.status === 'pending');
+    const requests = getActiveRequests().filter((r) => r.status === 'pending');
 
     let activeCount = 0;
     let attentionCount = 0;
@@ -326,9 +330,24 @@
   }
 
   // ================= SOLICITUDES =================
+  let sbRequests = [];
+  let sbFeedback = [];
+
+  function getActiveRequests() {
+    if (getSbJwt()) return sbRequests;
+    return state.requests || [];
+  }
+
   function renderRequests() {
     const tbody = document.getElementById('requestsTableBody');
-    const requests = state.requests || [];
+    const badgeEl = document.getElementById('requestsSourceBadge');
+    const usingSb = Boolean(getSbJwt());
+    if (badgeEl) {
+      badgeEl.textContent = usingSb
+        ? `🟢 Conectado a Supabase (public.license_requests) · ${sbRequests.length} registro(s)`
+        : '⚪ Mostrando datos locales · Inicia sesión en Supabase Cloud para ver las solicitudes reales de la web.';
+    }
+    const requests = getActiveRequests();
     if (requests.length === 0) {
       tbody.innerHTML = '<tr><td colspan="6" class="muted table-empty">No hay solicitudes registradas aún.</td></tr>';
       return;
@@ -353,10 +372,10 @@
 
         return `
         <tr>
-          <td class="tiny muted">${SaaS.escapeHtml(SaaS.formatDate(r.createdAt))}</td>
+          <td class="tiny muted nowrap">${SaaS.escapeHtml(SaaS.formatDate(r.createdAt))}</td>
           <td><strong>${SaaS.escapeHtml(r.businessName)}</strong><div class="tiny muted">${SaaS.escapeHtml(r.ownerName)} · NIT: ${SaaS.escapeHtml(r.nit)}</div></td>
           <td class="tiny">${SaaS.escapeHtml(r.email)}<br/>📱 ${SaaS.escapeHtml(r.whatsapp)}</td>
-          <td><strong>${SaaS.escapeHtml(String(Number(r.days) || 0))} días</strong><div class="tiny muted">${SaaS.escapeHtml(SaaS.formatCOP(r.price))}</div></td>
+          <td class="nowrap"><strong>${SaaS.escapeHtml(String(Number(r.days) || 0))} días</strong><div class="tiny muted">${SaaS.escapeHtml(SaaS.formatCOP(r.price))}</div></td>
           <td>${badge}</td>
           <td>${actions}</td>
         </tr>`;
@@ -371,10 +390,10 @@
     });
   }
 
-  function approveRequest(reqId) {
+  async function approveRequest(reqId) {
     const secret = requireLicenseSecret();
     if (!secret) return;
-    const req = state.requests.find((r) => r.id === reqId);
+    const req = getActiveRequests().find((r) => r.id === reqId);
     if (!req) return;
     const serial = Lic.generateSerial(req.days, secret);
     const now = Date.now();
@@ -395,6 +414,16 @@
       notes: 'Aprobada desde solicitud web',
     };
     req.status = 'approved';
+    if (req.source === 'supabase' && getSbJwt()) {
+      try {
+        await sbRestRequest(`license_requests?id=eq.${encodeURIComponent(req.id)}`, {
+          method: 'PATCH',
+          body: { status: 'approved', updated_at: new Date().toISOString() },
+        });
+      } catch (err) {
+        SaaS.showToast(`Aviso: no se actualizó estado en Supabase (${err.message}).`, 'warning');
+      }
+    }
     state.clients.unshift(client);
     SaaS.saveState(state);
     renderAll();
@@ -402,13 +431,69 @@
     SaaS.showToast(`✅ Licencia emitida para ${client.businessName}. Serial copiado.`, 'success');
   }
 
-  function rejectRequest(reqId) {
-    const req = state.requests.find((r) => r.id === reqId);
+  async function rejectRequest(reqId) {
+    const req = getActiveRequests().find((r) => r.id === reqId);
     if (!req) return;
     req.status = 'rejected';
-    SaaS.saveState(state);
+    if (req.source === 'supabase' && getSbJwt()) {
+      try {
+        await sbRestRequest(`license_requests?id=eq.${encodeURIComponent(req.id)}`, {
+          method: 'PATCH',
+          body: { status: 'rejected', updated_at: new Date().toISOString() },
+        });
+      } catch (err) {
+        SaaS.showToast(`Error actualizando en Supabase: ${err.message}`, 'danger');
+        return;
+      }
+    } else {
+      SaaS.saveState(state);
+    }
     renderAll();
     SaaS.showToast('Solicitud marcada como rechazada.', 'warning');
+  }
+
+  function renderFeedback() {
+    const tbody = document.getElementById('feedbackTableBody');
+    const badgeEl = document.getElementById('feedbackSourceBadge');
+    if (!tbody) return;
+    const usingSb = Boolean(getSbJwt());
+    if (badgeEl) {
+      badgeEl.textContent = usingSb
+        ? `🟢 Conectado a Supabase (public.web_feedback) · ${sbFeedback.length} mensaje(s)`
+        : '⚪ Inicia sesión en Supabase Cloud para ver el feedback enviado desde la web.';
+    }
+    if (!usingSb) {
+      tbody.innerHTML = '<tr><td colspan="6" class="muted table-empty">Inicia sesión en <strong>Supabase Cloud</strong> para consultar el feedback.</td></tr>';
+      return;
+    }
+    if (sbFeedback.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="muted table-empty">Aún no hay feedback registrado en Supabase.</td></tr>';
+      return;
+    }
+    const labels = {
+      sugerencia: 'Sugerencia',
+      problema: 'Problema',
+      diseno: 'Diseño',
+      otro: 'Otro',
+    };
+    tbody.innerHTML = sbFeedback
+      .map((f) => {
+        const safeId = SaaS.escapeHtml(f.id);
+        const stars = '★'.repeat(Math.min(5, Math.max(1, Number(f.rating) || 5)));
+        return `
+        <tr>
+          <td class="tiny muted nowrap">${SaaS.escapeHtml(SaaS.formatDate(f.created_at))}</td>
+          <td><span class="badge badge-neutral">${SaaS.escapeHtml(labels[f.category] || f.category)}</span></td>
+          <td class="nowrap" style="color:#f59e0b;">${stars}</td>
+          <td class="tiny"><strong>${SaaS.escapeHtml(f.name || 'Visitante')}</strong>${f.email ? `<br/>${SaaS.escapeHtml(f.email)}` : ''}</td>
+          <td class="small">${SaaS.escapeHtml(f.message)}</td>
+          <td><button type="button" class="btn btn-danger btn-xs" data-del-feedback="${safeId}" aria-label="Eliminar">🗑️</button></td>
+        </tr>`;
+      })
+      .join('');
+    tbody.querySelectorAll('[data-del-feedback]').forEach((btn) => {
+      btn.addEventListener('click', () => deleteSupabaseFeedback(btn.dataset.delFeedback));
+    });
   }
 
   // ================= CLIENTES =================
@@ -808,8 +893,109 @@
   }
 
   function getSbAnonKey() {
-    return (document.getElementById('sbAnonKey')?.value || localStorage.getItem(SB_ANON_KEY_STORAGE) || '').trim();
+    return (
+      document.getElementById('sbAnonKey')?.value ||
+      localStorage.getItem(SB_ANON_KEY_STORAGE) ||
+      SaaS.SUPABASE_PUBLISHABLE_KEY ||
+      ''
+    ).trim();
   }
+
+  async function sbRestRequest(path, options = {}) {
+    const url = getSbUrl();
+    const apiKey = getSbAnonKey();
+    const jwt = getSbJwt();
+    if (!url || !SaaS.isSafeHttpsUrl(url)) {
+      throw new Error('SUPABASE_URL debe comenzar con https://');
+    }
+    if (!jwt) {
+      throw new Error('Inicia sesión primero en Supabase Cloud.');
+    }
+    const resp = await fetch(`${url}/rest/v1/${path}`, {
+      method: options.method || 'GET',
+      headers: {
+        apikey: apiKey,
+        Authorization: `Bearer ${jwt}`,
+        'Content-Type': 'application/json',
+        Prefer: options.prefer || 'return=minimal',
+      },
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    });
+    if (resp.status === 204) return null;
+    const data = await resp.json().catch(() => null);
+    if (!resp.ok) {
+      throw new Error(data?.message || data?.error || `Error HTTP ${resp.status}`);
+    }
+    return data;
+  }
+
+  async function fetchSupabaseRequests() {
+    const tbody = document.getElementById('requestsTableBody');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="muted table-empty">Consultando solicitudes en Supabase...</td></tr>';
+    try {
+      const rows = await sbRestRequest('license_requests?select=*&order=created_at.desc');
+      sbRequests = (Array.isArray(rows) ? rows : []).map((r) => ({
+        id: r.id,
+        businessName: r.business_name,
+        ownerName: r.owner_name,
+        nit: r.nit || 'No registrado',
+        email: r.email,
+        whatsapp: r.whatsapp,
+        planId: r.plan_id,
+        days: r.days,
+        price: r.price_cop,
+        status: r.status,
+        createdAt: r.created_at,
+        source: 'supabase',
+      }));
+      renderRequests();
+      renderDashboard();
+    } catch (err) {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="text-danger table-empty">Error: ${SaaS.escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+
+  async function fetchSupabaseFeedback() {
+    const tbody = document.getElementById('feedbackTableBody');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="muted table-empty">Consultando feedback en Supabase...</td></tr>';
+    try {
+      const rows = await sbRestRequest('web_feedback?select=*&order=created_at.desc');
+      sbFeedback = Array.isArray(rows) ? rows : [];
+      renderFeedback();
+    } catch (err) {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="text-danger table-empty">Error: ${SaaS.escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+
+  async function deleteSupabaseFeedback(id) {
+    if (!confirm('¿Eliminar este feedback de Supabase?')) return;
+    try {
+      await sbRestRequest(`web_feedback?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+      sbFeedback = sbFeedback.filter((f) => f.id !== id);
+      renderFeedback();
+      SaaS.showToast('Feedback eliminado.', 'info');
+    } catch (err) {
+      SaaS.showToast(`Error eliminando: ${err.message}`, 'danger');
+    }
+  }
+
+  document.getElementById('refreshRequestsBtn')?.addEventListener('click', () => {
+    if (!getSbJwt()) {
+      SaaS.showToast('Inicia sesión primero en Supabase Cloud.', 'warning');
+      switchView('supabase');
+      return;
+    }
+    fetchSupabaseRequests();
+  });
+
+  document.getElementById('refreshFeedbackBtn')?.addEventListener('click', () => {
+    if (!getSbJwt()) {
+      SaaS.showToast('Inicia sesión primero en Supabase Cloud.', 'warning');
+      switchView('supabase');
+      return;
+    }
+    fetchSupabaseFeedback();
+  });
 
   function getSbJwt() {
     return (sessionStorage.getItem(SB_JWT_SESSION_KEY) || '').trim();
@@ -909,7 +1095,11 @@
       sessionStorage.setItem(SB_EMAIL_SESSION_KEY, email);
       document.getElementById('sbAuthPassword').value = '';
       updateSbAuthUI();
-      await fetchSupabaseBusinesses();
+      await Promise.allSettled([
+        fetchSupabaseBusinesses(),
+        fetchSupabaseRequests(),
+        fetchSupabaseFeedback(),
+      ]);
     } catch (err) {
       SaaS.showToast(`Error al iniciar sesión en Supabase: ${err.message}`, 'danger');
     }
@@ -918,7 +1108,12 @@
   document.getElementById('sbSignOutBtn')?.addEventListener('click', () => {
     sessionStorage.removeItem(SB_JWT_SESSION_KEY);
     sessionStorage.removeItem(SB_EMAIL_SESSION_KEY);
+    sbRequests = [];
+    sbFeedback = [];
     updateSbAuthUI();
+    renderDashboard();
+    renderRequests();
+    renderFeedback();
     SaaS.showToast('Sesión de Supabase cerrada.', 'info');
   });
 
